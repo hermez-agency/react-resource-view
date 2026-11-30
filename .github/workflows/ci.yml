@@ -30,7 +30,8 @@ jobs:
 
   # The starter behind the "Open in StackBlitz" links is a standalone project
   # too, installed from npm the way a reader's StackBlitz tab installs it:
-  # typecheck and build it, so it does not break unnoticed.
+  # typecheck and build it against the latest published react-resource-view —
+  # not only the version its lockfile pins — so it does not break unnoticed.
   example-starter-local:
     runs-on: ubuntu-latest
     defaults:
@@ -45,6 +46,10 @@ jobs:
           cache-dependency-path: examples/starter-local/package-lock.json
 
       - run: npm ci
+      # The lockfile lags behind a release until release.yml bumps it: build
+      # with what npm serves as "latest", the version a new reader gets.
+      - run: npm install --no-save react-resource-view@latest
+      - run: npm ls react-resource-view
       - run: npm run build
 
   # The documentation site is a standalone project: build it the way Pages does

@@ -75,3 +75,29 @@ jobs:
           git add package.json pnpm-lock.yaml
           git commit -m "chore(website): bump react-resource-view to $version"
           git push
+
+      # Same for the starter behind the "Open in StackBlitz" links: a reader's
+      # tab installs from its lockfile, so move it to the version just
+      # published, and build it first — a release that breaks the starter
+      # fails here instead of in the reader's browser. The step above already
+      # waited for npm to serve that version.
+      - name: Bump the StackBlitz starter's react-resource-view to the published version
+        if: steps.changesets.outputs.published == 'true'
+        working-directory: examples/starter-local
+        env:
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.publishedPackages }}
+        run: |
+          version=$(node -p 'JSON.parse(process.env.PUBLISHED_PACKAGES).find((p) => p.name === "react-resource-view")?.version ?? ""')
+          if [ -z "$version" ]; then
+            exit 0
+          fi
+          npm install "react-resource-view@^$version"
+          npm run build
+          if git diff --quiet -- package.json package-lock.json; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "chore(examples): bump the StackBlitz starter to react-resource-view $version"
+          git push
