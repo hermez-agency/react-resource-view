@@ -141,6 +141,8 @@ export const KNOWN_KEYS: Record<string, string[]> = {
     "open",
     "expandable",
     "optimistic",
+    "deleteMode",
+    "undoDelay",
   ],
   components: [
     "view",

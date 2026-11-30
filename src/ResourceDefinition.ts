@@ -676,7 +676,17 @@ export interface DeleteViewDefinition<
     CommonViewOptions<Item, Write>,
     ActionViewOptions,
     OpenableViewDefinition,
-    OptimisticViewDefinition {}
+    OptimisticViewDefinition {
+  /**
+   * How a deletion is asked for. `"confirm"` (the default) opens the
+   * confirmation. `"undo"` asks nothing: the row goes at once and a toast
+   * offers to take it back — the DELETE is only sent once `undoDelay` is over,
+   * or when the page is left, and a refusal brings the row back with a message.
+   */
+  deleteMode?: "confirm" | "undo"
+  /** With `deleteMode: "undo"`, how long "Undo" is offered, in ms. Defaults to `5000`. */
+  undoDelay?: number
+}
 
 export interface ViewsDefinition<Item = any, Write extends object = Item & object> {
   list?: ListViewDefinition<Item, Write>

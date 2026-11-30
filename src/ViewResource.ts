@@ -109,6 +109,10 @@ export interface ResolvedView {
   expandable: boolean
   /** Whether this action's writes are drawn before the API answers. */
   optimistic: boolean
+  /** How a deletion is asked for: a confirmation, or a toast offering to undo it. */
+  deleteMode: "confirm" | "undo"
+  /** How long the deletion can be undone, in ms. */
+  undoDelay?: number
   afterSave?: AfterSave
   /** `false` inputs removed, ready for `react-data-form`. */
   form?: FormInterface

@@ -12,6 +12,9 @@ import { useQuota } from "@/hook/useQuota"
 import type { Action } from "@/ResourceDefinition"
 import { useViewLink } from "@/open/childViewRoute"
 import { cn } from "@/ui/cn"
+import { removeWithUndo } from "@/hook/removeWithUndo"
+import { useNavigate } from "@/ports"
+import { generateLink } from "@/routes/routes"
 
 export interface ResourceButtonProps extends ViewResourceContextParams {
   /** `"update"`, or `ActionList.update`. */
@@ -46,6 +49,7 @@ export default function ResourceViewButton({
   defaultData,
 }: ResourceButtonProps) {
   const currentResourceContext = useCurrentViewResourceContext()
+  const navigate = useNavigate()
   const currentAction = (action ??
     currentResourceContext.resourceAction) as ActionList
 
@@ -91,6 +95,45 @@ export default function ResourceViewButton({
   }
 
   const Icon = ACTION_ICONS[currentAction]
+
+  // `deleteMode: "undo"`: no confirmation, the record goes and a toast offers
+  // to take it back. Without the record at hand, the confirmation stays.
+  if (currentAction === ActionList.delete && view?.deleteMode === "undo" && data) {
+    const undoRemove = () => {
+      removeWithUndo(currentResource, data, {
+        context: { viewResourceContext: currentResourceContext.viewResource },
+      }).catch(() => {})
+      // A record's own page has nothing left to show: back to its list.
+      if (currentResourceContext.resourceAction !== ActionList.list) {
+        navigate({
+          to: generateLink({
+            resourceId: currentResource?.["@id"] as string,
+            resourceAction: ActionList.list,
+            scope: currentResource?.scope,
+          }),
+        })
+      }
+    }
+
+    return children ? (
+      <button type="button" onClick={undoRemove}>
+        {children}
+      </button>
+    ) : (
+      <button
+        type="button"
+        onClick={undoRemove}
+        data-action={currentAction}
+        className={cn(
+          buttonVariants({ variant: "secondary", size: "lg" }),
+          "fc min-w-0 grow md:grow-0"
+        )}
+      >
+        {Icon && <Icon />}
+        <Trans className="fc">{label ?? view?.buttonLabel ?? currentAction}</Trans>
+      </button>
+    )
+  }
 
   if (children) {
     return (
