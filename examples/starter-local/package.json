@@ -16,7 +16,7 @@
     "react-data-form": "^0.3.0",
     "react-dom": "^19.2.0",
     "react-mini-i18n": "^0.2.0",
-    "react-resource-view": "^1.2.2",
+    "react-resource-view": "^2.2.0",
     "resource-registry": "^0.1.0",
     "ssr-safe-storage": "^0.1.0"
   },
