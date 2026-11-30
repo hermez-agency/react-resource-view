@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/hermez-agency/react-resource-view/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/hermez-agency/react-resource-view/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://www.npmjs.com/package/react-resource-view"><img alt="npm" src="https://img.shields.io/npm/v/react-resource-view?color=3b7dd8&label=npm"></a>
   <a href="https://github.com/hermez-agency/react-resource-view/blob/main/LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-f0a35a"></a>
   <a href="https://hermez.dev/react-resource-view/"><img alt="Documentation" src="https://img.shields.io/badge/docs-hermez.dev-7c5cff"></a>
