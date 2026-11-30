@@ -183,6 +183,8 @@ export function resolveViews(
         expandable: own.expandable ?? (action === "read" || action === "update"),
         optimistic:
           own.optimistic ?? definition.optimistic ?? defaults?.optimistic ?? true,
+        deleteMode: own.deleteMode ?? "confirm",
+        undoDelay: own.undoDelay,
         afterSave: own.afterSave,
         form: toForm(form),
         components: {

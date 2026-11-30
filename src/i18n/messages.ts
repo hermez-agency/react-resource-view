@@ -68,6 +68,8 @@ export const messages: Readonly<Record<string, string>> = {
   Delete: "Delete",
   "Delete {{count}} records?": "Delete {{count}} records?",
   Deleted: "Deleted",
+  Undo: "Undo",
+  "The item will be removed": "The item will be removed",
   "Deletion is not possible": "Deletion is not possible",
   "Deselect all": "Deselect all",
   "Download {{name}}": "Download {{name}}",
