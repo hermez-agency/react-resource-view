@@ -1,5 +1,22 @@
 # react-resource-view
 
+## 2.4.0
+
+### Minor Changes
+
+- 81df689: Added: `{ field }` in `views.list.bulkActions`, which sets one field of every selected record to a value picked from the options of its select input, instead of a hand-written `BulkActionInterface`
+
+  - One update per record, one after the other, through the repository's update (a PATCH on the usual dialects); records `permissions.update` refuses are left alone.
+  - The bar says how many records were updated and how many failed. A field with no select options draws no button.
+  - The grouped delete now says how many records were deleted and how many could not be, instead of only the failures.
+  - Exports the `SetFieldBulkAction` type.
+
+- 1126b6b: Added: `views.delete.deleteMode: "undo"`, which deletes a record without a confirmation: the row disappears at once and a toast offers "Undo" for a few seconds
+
+  - "Undo" puts the row back without any request. Once `views.delete.undoDelay` (5000 ms by default) is over, or when the page is left, the DELETE is sent; if the API refuses, the row comes back with an error message.
+  - Applies to the delete button of a row and of a record's page, which goes back to the list. `"confirm"`, the confirmation dialog, stays the default.
+  - The grouped delete of `bulkActions` and the `/delete` route keep their confirmation.
+
 ## 2.3.0
 
 ### Minor Changes
