@@ -7,6 +7,8 @@ import {
   resetMercureHub,
 } from "@/api/mercureHub"
 
+const linked = (link: string) => new Response(null, { headers: { link } })
+
 describe("parseMercureHub", () => {
   it("reads the hub among the other links of API Platform", () => {
     expect(
@@ -28,21 +30,36 @@ describe("parseMercureHub", () => {
   it("returns nothing without a mercure link", () => {
     expect(parseMercureHub(null)).toBeUndefined()
     expect(parseMercureHub('<https://api.test/docs>; rel="next"')).toBeUndefined()
+    expect(
+      parseMercureHub('<https://api.test/mercure-docs>; rel="describedby"')
+    ).toBeUndefined()
   })
 })
 
 describe("noteMercureHub", () => {
   beforeEach(resetMercureHub)
 
-  it("resolves the hub against the request and tells the listeners once", () => {
+  it("resolves the hub against the API and tells the listeners", () => {
     const listener = vi.fn()
     onMercureHubDiscovered(listener)
-    const headers = new Headers({ link: '</.well-known/mercure>; rel="mercure"' })
 
-    noteMercureHub(headers, "https://api.test/api/tasks")
-    noteMercureHub(headers, "https://api.test/api/tasks")
+    noteMercureHub(linked('</.well-known/mercure>; rel="mercure"'))
 
-    expect(getDiscoveredMercureHub()).toBe("https://api.test/.well-known/mercure")
+    expect(getDiscoveredMercureHub("https://api.test")).toBe(
+      "https://api.test/.well-known/mercure"
+    )
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the hub when a response announces none", () => {
+    const listener = vi.fn()
+    noteMercureHub(linked('<https://hub.test/hub>; rel="mercure"'))
+    onMercureHubDiscovered(listener)
+
+    noteMercureHub(linked('<https://api.test/docs.jsonld>; rel="describedby"'))
+    noteMercureHub(new Response(null))
+
+    expect(getDiscoveredMercureHub("https://api.test")).toBe("https://hub.test/hub")
+    expect(listener).not.toHaveBeenCalled()
   })
 })

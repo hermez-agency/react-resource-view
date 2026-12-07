@@ -54,8 +54,9 @@ describe("subscribeMercure", () => {
 
   it("opens the hub announced by the Link header instead of mercurePath", () => {
     noteMercureHub(
-      new Headers({ link: '<https://hub.test/hub>; rel="mercure"' }),
-      "https://api.test/api/tasks"
+      new Response(null, {
+        headers: { link: '<https://hub.test/hub>; rel="mercure"' },
+      })
     )
     subscribeMercure("t", vi.fn())
 
@@ -67,13 +68,30 @@ describe("subscribeMercure", () => {
     const first = last()
 
     noteMercureHub(
-      new Headers({ link: '<https://hub.test/hub>; rel="mercure"' }),
-      "https://api.test/api/tasks"
+      new Response(null, {
+        headers: { link: '<https://hub.test/hub>; rel="mercure"' },
+      })
     )
 
     expect(first.closed).toBe(true)
     expect(FakeEventSource.instances).toHaveLength(2)
     expect(last().url.origin).toBe("https://hub.test")
+  })
+
+  it("stays on its hub when a response announces the same one again", () => {
+    const announce = () =>
+      noteMercureHub(
+        new Response(null, {
+          headers: { link: '<https://hub.test/hub>; rel="mercure"' },
+        })
+      )
+    announce()
+    subscribeMercure("t", vi.fn())
+
+    announce()
+
+    expect(FakeEventSource.instances).toHaveLength(1)
+    expect(last().closed).toBeFalsy()
   })
 
   it("refreshes on each message and closes when let go", () => {

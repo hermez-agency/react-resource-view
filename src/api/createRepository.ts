@@ -2,10 +2,8 @@ import { ApiDialectInterface } from "@/api/apiDialectInterface"
 import { hasClientIncompatibleSettings, resolveDialect } from "@/api/apiConfig"
 import { restRepository } from "@/api/restRepository"
 import { AsyncRepositoryInterface, httpRepository } from "jsonld-repository"
-import { client } from "jsonld-api-client"
 import { IdAbleInterface } from "jsonld-item"
 import { RecordOfAny } from "@/internal/type/RecordOfAny"
-import { noteMercureHub } from "@/api/mercureHub"
 import { isEmptyFilterValue } from "@/api/queryString"
 
 /**
@@ -38,23 +36,6 @@ function flattenFilter(filter: RecordOfAny = {}): RecordOfAny {
   return flat
 }
 
-// `createGenericClient` replaces the client: each instance gets the middleware once.
-const watchedClients = new WeakSet<object>()
-
-/**
- * Reads the Mercure hub off the `Link` header of every response of the OpenAPI
- * client, which `httpRepository` goes through without handing the response back.
- */
-function watchMercureHub(): void {
-  if (watchedClients.has(client)) return
-  watchedClients.add(client)
-  client.use({
-    onResponse({ request, response }) {
-      noteMercureHub(response.headers, request.url)
-    },
-  })
-}
-
 /**
  * The repository a resource gets when it declares a path and no CRUD of its
  * own.
@@ -77,7 +58,6 @@ export function createRepository<T extends IdAbleInterface = IdAbleInterface>({
   dialect?: ApiDialectInterface
 }): AsyncRepositoryInterface<T> {
   const jsonLd = () => {
-    watchMercureHub()
     const repository = httpRepository<T>({ path })
 
     return {

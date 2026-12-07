@@ -1,5 +1,9 @@
-import { getClientConfig } from "jsonld-api-client"
-import { getDiscoveredMercureHub, onMercureHubDiscovered } from "@/api/mercureHub"
+import { client, getClientConfig } from "jsonld-api-client"
+import {
+  getDiscoveredMercureHub,
+  noteMercureHub,
+  onMercureHubDiscovered,
+} from "@/api/mercureHub"
 
 /**
  * Opens a push channel and calls `refresh` each time the API says something
@@ -25,6 +29,20 @@ const CLOSED = 2
 const FIRST_DELAY = 1000
 const MAX_DELAY = 30000
 
+// `createGenericClient` replaces the client: each instance gets the middleware once.
+let watchedClient: unknown
+
+/**
+ * Reads the Mercure hub off the `Link` header of every response of the OpenAPI
+ * client, which `httpRepository` goes through without handing the response back.
+ * Installed by the first channel: only a realtime resource needs the hub.
+ */
+function watchMercureHub(): void {
+  if (watchedClient === client) return
+  watchedClient = client
+  client.use({ onResponse: ({ response }) => noteMercureHub(response) })
+}
+
 /**
  * Listens to one Mercure topic. When the hub closes the connection for good
  * (a 401 once the cookie expires, a 502 during a deployment — the browser
@@ -36,10 +54,11 @@ export function subscribeMercure(
   refresh: () => void,
   { withCredentials }: Pick<RealtimeOptions, "withCredentials"> = {}
 ): () => void {
+  watchMercureHub()
   // The hub the API announced in its `Link` header, else the configured one.
-  const hubUrl = (hub = getDiscoveredMercureHub()): URL => {
+  const hubUrl = () => {
     const { baseUrl, mercurePath } = getClientConfig()
-    const url = new URL(hub ?? baseUrl + mercurePath)
+    const url = new URL(getDiscoveredMercureHub(baseUrl) ?? baseUrl + mercurePath)
     url.searchParams.append("topic", topic)
     return url
   }
@@ -72,8 +91,8 @@ export function subscribeMercure(
   connect()
 
   // The first response may announce another hub than the one opened: move to it.
-  const forget = onMercureHubDiscovered((hub) => {
-    const next = hubUrl(hub)
+  const forget = onMercureHubDiscovered(() => {
+    const next = hubUrl()
     if (next.href === url.href) return
     url = next
     clearTimeout(timer)

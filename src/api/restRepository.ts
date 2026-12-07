@@ -111,7 +111,7 @@ export function restRepository<T extends IdAbleInterface = IdAbleInterface>({
       signal,
     })
 
-    noteMercureHub(response.headers, url)
+    noteMercureHub(response)
 
     const payload = await readBody(response)
 
