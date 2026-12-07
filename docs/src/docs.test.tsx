@@ -126,6 +126,10 @@ describe("the documentation site", () => {
     expect(
       screen.getByRole("heading", { name: "Supabase Realtime" })
     ).toBeInTheDocument()
+    // The two-tabs example is live: its seed is on screen.
+    expect(
+      await screen.findByText("Open this page in a second tab", {}, WAIT)
+    ).toBeInTheDocument()
   })
 
   it("renders the settings page, whose singleton asks to create its record", async () => {

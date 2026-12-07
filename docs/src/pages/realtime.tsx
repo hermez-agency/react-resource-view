@@ -1,6 +1,34 @@
-import { createViewResource } from "react-resource-view"
-import { Radio } from "lucide-react"
-import { CodeBlock, PageHeader, Section } from "../DocLayout"
+import { ActionList } from "react-data-form"
+import { createViewResource, ViewResourceContextProvider } from "react-resource-view"
+import { ListTodo, Radio } from "lucide-react"
+import { CodeBlock, LiveExample, PageHeader, Section } from "../DocLayout"
+
+/**
+ * Tasks kept in the browser's storage, shared by every tab of this page. The
+ * `storage` event fires in the *other* tabs when one writes, which is the push
+ * a Mercure hub would send: no server needed to see two tabs follow each other.
+ */
+export const liveTasksResource = createViewResource("demo_live_tasks", {
+  name: "Live tasks",
+  icon: ListTodo,
+  storage: {
+    type: "local",
+    seed: [
+      { "@id": "/api/tasks/1", id: "1", title: "Open this page in a second tab" },
+      { "@id": "/api/tasks/2", id: "2", title: "Add or delete a task here" },
+    ],
+  },
+  form: { inputs: { title: { label: "Title", required: true } } },
+  realtime: {
+    subscribe: (refresh) => {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === "demo_live_tasks") refresh()
+      }
+      window.addEventListener("storage", onStorage)
+      return () => window.removeEventListener("storage", onStorage)
+    },
+  },
+})
 
 const realtimeResource = createViewResource("realtime", {
   name: "Realtime",
@@ -50,11 +78,19 @@ const realtimeResource = createViewResource("realtime", {
           intro="Open the same page twice, side by side, and write in one."
         >
           <CodeBlock>{twoTabs}</CodeBlock>
+          <LiveExample label="Two tabs, no server">
+            <ViewResourceContextProvider
+              resource={liveTasksResource}
+              resourceAction={ActionList.list}
+              scope="docs"
+            />
+          </LiveExample>
           <p>
-            Create, edit or delete a task in the first tab: the second one reads its
-            list again within a quarter of a second, with no reload. Open a task in
-            both: its detail follows the same way. Closing a tab closes its
-            connection to the hub.
+            Open this page in a second tab, then create, edit or delete a task in
+            one: the other reads its list again within a quarter of a second, with no
+            reload. Open a task in both and its detail follows the same way. Closing
+            a tab closes its channel. Against API Platform, only the channel changes:{" "}
+            <code>realtime: true</code> listens to the Mercure hub instead.
           </p>
         </Section>
 
@@ -105,12 +141,21 @@ createViewResource("tasks", {
   realtime: { withCredentials: true },
 })`
 
-const twoTabs = `# API Platform with Mercure (the official distribution ships the hub)
-docker compose up -d
-
-# Tab 1 and tab 2: the same page, served by your app
-open http://localhost:5173/tasks
-open http://localhost:5173/tasks`
+const twoTabs = `// What the example below declares: the records live in the browser's storage,
+// and the \`storage\` event — fired in the other tabs — is the push.
+createViewResource("demo_live_tasks", {
+  storage: "local",
+  form: { inputs: { title: { label: "Title", required: true } } },
+  realtime: {
+    subscribe: (refresh) => {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === "demo_live_tasks") refresh()
+      }
+      window.addEventListener("storage", onStorage)
+      return () => window.removeEventListener("storage", onStorage)
+    },
+  },
+})`
 
 const subscribe = `createViewResource("tickets", {
   path: "/api/tickets",
