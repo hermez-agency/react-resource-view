@@ -11,6 +11,7 @@ import { createResourceCollection } from "@/api/collectionShape"
 import { isDevelopment } from "@/definition/validateDefinition"
 import type { ResourceContext } from "@/ResourceDefinition"
 import { AsyncRepositoryInterface } from "jsonld-repository"
+import { noteMercureHub } from "@/api/mercureHub"
 import { IdAbleInterface, JsonLdCollection } from "jsonld-item"
 
 /**
@@ -109,6 +110,8 @@ export function restRepository<T extends IdAbleInterface = IdAbleInterface>({
       body: request.body === undefined ? undefined : JSON.stringify(request.body),
       signal,
     })
+
+    noteMercureHub(response)
 
     const payload = await readBody(response)
 

@@ -2,7 +2,7 @@ import { ActionList } from "react-data-form"
 import { createItemMenuWithResource } from "react-resource-view"
 import overviewResource from "./overview"
 import routingResource from "./routing"
-import realtimeResource from "./realtime"
+import realtimeResource, { liveTasksResource } from "./realtime"
 import i18nResource from "./i18n"
 import navigationResource from "./navigation"
 import layoutsResource, { feedResource } from "./layouts"
@@ -43,6 +43,7 @@ export const resources = [
   profileSettingsResource,
   teamsResource,
   feedResource,
+  liveTasksResource,
   shopsResource,
   ordersResource,
 ]

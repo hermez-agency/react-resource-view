@@ -1,6 +1,34 @@
-import { createViewResource } from "react-resource-view"
-import { Radio } from "lucide-react"
-import { CodeBlock, PageHeader, Section } from "../DocLayout"
+import { ActionList } from "react-data-form"
+import { createViewResource, ViewResourceContextProvider } from "react-resource-view"
+import { ListTodo, Radio } from "lucide-react"
+import { CodeBlock, LiveExample, PageHeader, Section } from "../DocLayout"
+
+/**
+ * Tasks kept in the browser's storage, shared by every tab of this page. The
+ * `storage` event fires in the *other* tabs when one writes, which is the push
+ * a Mercure hub would send: no server needed to see two tabs follow each other.
+ */
+export const liveTasksResource = createViewResource("demo_live_tasks", {
+  name: "Live tasks",
+  icon: ListTodo,
+  storage: {
+    type: "local",
+    seed: [
+      { "@id": "/api/tasks/1", id: "1", title: "Open this page in a second tab" },
+      { "@id": "/api/tasks/2", id: "2", title: "Add or delete a task here" },
+    ],
+  },
+  form: { inputs: { title: { label: "Title", required: true } } },
+  realtime: {
+    subscribe: (refresh) => {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === "demo_live_tasks") refresh()
+      }
+      window.addEventListener("storage", onStorage)
+      return () => window.removeEventListener("storage", onStorage)
+    },
+  },
+})
 
 const realtimeResource = createViewResource("realtime", {
   name: "Realtime",
@@ -26,6 +54,13 @@ const realtimeResource = createViewResource("realtime", {
             <code>realtime: {"{ subscribe }"}</code>.
           </p>
           <p>
+            The hub is the one API Platform announces in the <code>Link</code> header
+            of its responses (<code>rel="mercure"</code>); without it,{" "}
+            <code>mercurePath</code> of the client configuration. The list and the
+            detail both listen: a record created, edited or deleted elsewhere shows
+            up without a reload, and the channel is closed when the view unmounts.
+          </p>
+          <p>
             If the hub answers with an HTTP error — a <code>401</code> once the
             cookie has expired, a <code>502</code> during a deployment — the browser
             closes the connection for good. The package opens it again after 1 s, 2
@@ -35,6 +70,27 @@ const realtimeResource = createViewResource("realtime", {
           <p>
             A private hub on another domain needs the cookies:{" "}
             <code>withCredentials</code>.
+          </p>
+        </Section>
+
+        <Section
+          title="Try it with two tabs"
+          intro="Open the same page twice, side by side, and write in one."
+        >
+          <CodeBlock>{twoTabs}</CodeBlock>
+          <LiveExample label="Two tabs, no server">
+            <ViewResourceContextProvider
+              resource={liveTasksResource}
+              resourceAction={ActionList.list}
+              scope="docs"
+            />
+          </LiveExample>
+          <p>
+            Open this page in a second tab, then create, edit or delete a task in
+            one: the other reads its list again within a quarter of a second, with no
+            reload. Open a task in both and its detail follows the same way. Closing
+            a tab closes its channel. Against API Platform, only the channel changes:{" "}
+            <code>realtime: true</code> listens to the Mercure hub instead.
           </p>
         </Section>
 
@@ -83,6 +139,22 @@ const mercure = `createViewResource("tasks", {
 createViewResource("tasks", {
   path: "/api/tasks",
   realtime: { withCredentials: true },
+})`
+
+const twoTabs = `// What the example below declares: the records live in the browser's storage,
+// and the \`storage\` event — fired in the other tabs — is the push.
+createViewResource("demo_live_tasks", {
+  storage: "local",
+  form: { inputs: { title: { label: "Title", required: true } } },
+  realtime: {
+    subscribe: (refresh) => {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === "demo_live_tasks") refresh()
+      }
+      window.addEventListener("storage", onStorage)
+      return () => window.removeEventListener("storage", onStorage)
+    },
+  },
 })`
 
 const subscribe = `createViewResource("tickets", {
