@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { configureClient } from "jsonld-api-client"
 import { subscribeMercure } from "@/api/realtime"
+import { noteMercureHub, resetMercureHub } from "@/api/mercureHub"
 
 class FakeEventSource {
   static instances: FakeEventSource[] = []
@@ -27,6 +28,7 @@ describe("subscribeMercure", () => {
   const original = globalThis.EventSource
 
   beforeEach(() => {
+    resetMercureHub()
     vi.useFakeTimers()
     FakeEventSource.instances = []
     globalThis.EventSource = FakeEventSource as never
@@ -48,6 +50,30 @@ describe("subscribeMercure", () => {
 
     expect(last().url.searchParams.get("topic")).toBe("https://api.test/tasks/{id}")
     expect(last().init).toEqual({ withCredentials: true })
+  })
+
+  it("opens the hub announced by the Link header instead of mercurePath", () => {
+    noteMercureHub(
+      new Headers({ link: '<https://hub.test/hub>; rel="mercure"' }),
+      "https://api.test/api/tasks"
+    )
+    subscribeMercure("t", vi.fn())
+
+    expect(last().url.origin + last().url.pathname).toBe("https://hub.test/hub")
+  })
+
+  it("moves to the hub a later response announces, and closes the first", () => {
+    subscribeMercure("t", vi.fn())
+    const first = last()
+
+    noteMercureHub(
+      new Headers({ link: '<https://hub.test/hub>; rel="mercure"' }),
+      "https://api.test/api/tasks"
+    )
+
+    expect(first.closed).toBe(true)
+    expect(FakeEventSource.instances).toHaveLength(2)
+    expect(last().url.origin).toBe("https://hub.test")
   })
 
   it("refreshes on each message and closes when let go", () => {

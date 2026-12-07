@@ -26,6 +26,13 @@ const realtimeResource = createViewResource("realtime", {
             <code>realtime: {"{ subscribe }"}</code>.
           </p>
           <p>
+            The hub is the one API Platform announces in the <code>Link</code> header
+            of its responses (<code>rel="mercure"</code>); without it,{" "}
+            <code>mercurePath</code> of the client configuration. The list and the
+            detail both listen: a record created, edited or deleted elsewhere shows
+            up without a reload, and the channel is closed when the view unmounts.
+          </p>
+          <p>
             If the hub answers with an HTTP error — a <code>401</code> once the
             cookie has expired, a <code>502</code> during a deployment — the browser
             closes the connection for good. The package opens it again after 1 s, 2
@@ -35,6 +42,19 @@ const realtimeResource = createViewResource("realtime", {
           <p>
             A private hub on another domain needs the cookies:{" "}
             <code>withCredentials</code>.
+          </p>
+        </Section>
+
+        <Section
+          title="Try it with two tabs"
+          intro="Open the same page twice, side by side, and write in one."
+        >
+          <CodeBlock>{twoTabs}</CodeBlock>
+          <p>
+            Create, edit or delete a task in the first tab: the second one reads its
+            list again within a quarter of a second, with no reload. Open a task in
+            both: its detail follows the same way. Closing a tab closes its
+            connection to the hub.
           </p>
         </Section>
 
@@ -84,6 +104,13 @@ createViewResource("tasks", {
   path: "/api/tasks",
   realtime: { withCredentials: true },
 })`
+
+const twoTabs = `# API Platform with Mercure (the official distribution ships the hub)
+docker compose up -d
+
+# Tab 1 and tab 2: the same page, served by your app
+open http://localhost:5173/tasks
+open http://localhost:5173/tasks`
 
 const subscribe = `createViewResource("tickets", {
   path: "/api/tickets",

@@ -1,4 +1,5 @@
 import { getClientConfig } from "jsonld-api-client"
+import { getDiscoveredMercureHub, onMercureHubDiscovered } from "@/api/mercureHub"
 
 /**
  * Opens a push channel and calls `refresh` each time the API says something
@@ -35,9 +36,14 @@ export function subscribeMercure(
   refresh: () => void,
   { withCredentials }: Pick<RealtimeOptions, "withCredentials"> = {}
 ): () => void {
-  const { baseUrl, mercurePath } = getClientConfig()
-  const url = new URL(baseUrl + mercurePath)
-  url.searchParams.append("topic", topic)
+  // The hub the API announced in its `Link` header, else the configured one.
+  const hubUrl = (hub = getDiscoveredMercureHub()): URL => {
+    const { baseUrl, mercurePath } = getClientConfig()
+    const url = new URL(hub ?? baseUrl + mercurePath)
+    url.searchParams.append("topic", topic)
+    return url
+  }
+  let url = hubUrl()
 
   let source: EventSource | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -65,7 +71,20 @@ export function subscribeMercure(
   }
   connect()
 
+  // The first response may announce another hub than the one opened: move to it.
+  const forget = onMercureHubDiscovered((hub) => {
+    const next = hubUrl(hub)
+    if (next.href === url.href) return
+    url = next
+    clearTimeout(timer)
+    source?.close()
+    delay = FIRST_DELAY
+    dropped = true
+    connect()
+  })
+
   return () => {
+    forget()
     clearTimeout(timer)
     source?.close()
   }
