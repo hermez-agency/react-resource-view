@@ -38,5 +38,13 @@
   "react-resource-view-2-2-visible-fields": {
     "alt": "A menu of four checkboxes, one of them unchecked, next to a table whose matching column is replaced by a dotted line.",
     "file": "react-resource-view-2-2-champs-affiches.svg"
+  },
+  "supabase-admin-panel-react-typescript": {
+    "alt": "Three table rows on the left, joined by a rail that goes through a square checkpoint, to a board of three columns of cards, one of them in orange.",
+    "file": "supabase-admin-panel-react-typescript.svg"
+  },
+  "back-office-react-supabase-typescript": {
+    "alt": "Trois lignes de tableau à gauche, reliées par un rail qui traverse un point de contrôle carré, à un board de trois colonnes de cartes, dont une en orange.",
+    "file": "supabase-admin-panel-react-typescript.svg"
   }
 }
