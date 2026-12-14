@@ -23,12 +23,23 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-          registry-url: https://registry.npmjs.org
+
+      # npm publishes through trusted publishing: GitHub hands the job an OIDC
+      # token (`id-token: write` above) that npm trades for a one-time publish
+      # right, so no long-lived npm token can expire again — an expired
+      # NPM_TOKEN made npm answer the 2.4.0 publish with a 404, and 2.3.0 and
+      # 2.4.0 had to be published by hand. Node 22 ships npm 10, which does not know
+      # trusted publishing (npm 11.5.1 or later does); `changeset publish`
+      # goes through `pnpm publish`, which hands the upload to this npm.
+      # No `registry-url` on setup-node: it would write an .npmrc waiting for
+      # a NODE_AUTH_TOKEN.
+      - run: npm install --global npm@^11.5.1
 
       - run: pnpm install --frozen-lockfile
 
       # Opens (or updates) the "Version Packages" pull request. Merging that
-      # PR makes this same step publish the new version to npm.
+      # PR makes this same step publish the new version to npm. Without an
+      # NPM_TOKEN, the action leaves npm to authenticate through OIDC.
       - uses: changesets/action@v1
         id: changesets
         with:
@@ -38,8 +49,6 @@ jobs:
           title: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # After a real npm publish, point website/ at the version that was
       # just released so its next deploy (triggered by the push below)
