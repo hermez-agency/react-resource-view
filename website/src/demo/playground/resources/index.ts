@@ -18,6 +18,7 @@ seedAdminData()
 
 export { activityResource } from "@/demo/playground/resources/activity"
 export { commentsResource } from "@/demo/playground/resources/comments"
+export { conversationsResource } from "@/demo/playground/resources/conversations"
 export { companiesResource } from "@/demo/playground/resources/companies"
 export { newslettersResource } from "@/demo/playground/resources/newsletters"
 export { ordersResource } from "@/demo/playground/resources/orders"

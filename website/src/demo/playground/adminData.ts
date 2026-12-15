@@ -7,6 +7,7 @@ import {
   RESUMES,
   starterResume,
 } from "@/demo/playground/documents"
+import { CONVERSATIONS } from "@/demo/playground/conversations"
 
 /**
  * The fixtures the playground's back office runs on.
@@ -187,6 +188,7 @@ export const PRODUCTS_ID = "admin_products"
 export const ORDERS_ID = "admin_orders"
 export const TASKS_ID = "admin_tasks"
 export const ACTIVITY_ID = "admin_activity"
+export const CONVERSATIONS_ID = "admin_conversations"
 /** A single record, created by the reader: no fixture. */
 export const SETTINGS_ID = "admin_settings"
 
@@ -1352,6 +1354,7 @@ function fixtures(): Array<[string, Array<{ id: string }>]> {
     [ORDERS_ID, ORDERS],
     [TASKS_ID, tasks()],
     [ACTIVITY_ID, activity()],
+    [CONVERSATIONS_ID, CONVERSATIONS],
   ]
 }
 

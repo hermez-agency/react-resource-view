@@ -6,6 +6,7 @@ import { LEGACY_HINTS, LEGACY_KEYS } from "@/definition/legacyKeys"
 import { findResource } from "@/utils/findResource"
 import { getRegisteredOpenFrames, getResourceViewDefaults } from "@/ResourceConfig"
 import { slugify } from "@/views/list/savedViews/savedViews"
+import { parseGrid } from "@/views/list/component/tiles/tilesGrid"
 
 /**
  * The development checks of a declaration.
@@ -1128,6 +1129,34 @@ export function checkLayoutOptions(
         path: "fit",
         message: `gallery \`fit\` is "cover" or "contain" — not ${JSON.stringify(options.fit)}.`,
       })
+    }
+  }
+
+  if (type === "tiles") {
+    const { grid, maxTiles = 6, action, persist } = options
+    const error = (path: string, message: string) =>
+      problems.push({
+        level: "error",
+        path,
+        message: `tiles \`${path}\` ${message}`,
+      })
+    const size = parseGrid(grid ?? "1x2")
+    if (!size)
+      error("grid", `is rows × columns, as "2x2" — not ${JSON.stringify(grid)}.`)
+    else if (!Number.isInteger(maxTiles) || maxTiles < 1 || maxTiles > 9) {
+      error("maxTiles", "is a whole number from 1 to 9.")
+    } else if (size.rows * size.columns > maxTiles) {
+      error("grid", `opens more panels than \`maxTiles\` (${maxTiles}).`)
+    }
+    if (
+      action &&
+      !["read", "update"].includes(action) &&
+      typeof action !== "function"
+    ) {
+      error("action", 'is "read", "update" or a component.')
+    }
+    if (persist !== undefined && !["url", "storage", false].includes(persist)) {
+      error("persist", 'is "storage", "url" or false.')
     }
   }
 

@@ -829,6 +829,7 @@ A list renders through one or several layouts, from the `layout` namespace:
 | `layout.cards({ columns })`                     | Card grid                              |
 | `layout.board({ groupBy })`                     | Kanban board, one column per option    |
 | `layout.split()`                                | List on the left, details on the right |
+| `layout.tiles({ grid })`                        | Records side by side, in panels        |
 | `layout.calendar({ dateField })`                | Calendar, by day, week or month        |
 | `layout.timeline({ startField, endField })`     | Timeline, grouped by row               |
 | `layout.items()`                                | Plain item list                        |
@@ -896,6 +897,43 @@ views: {
 - **Moving** — drag a selected card to carry the whole selection, or use
   “Move to…”. One update per record through the repository, drawn at once; a
   card whose update fails goes back to its column, and a message says how many.
+
+### Tiles: records side by side
+
+`layout.tiles()` puts a workspace of panels beside the list. A row dragged onto
+a panel opens there; dropped near one of its edges — the zone it would take
+lights up — it splits that panel left, right, above or below. The handles
+between panels resize them, a panel dragged by its header swaps with another or
+takes the edge it lands on, and its × closes it. The toolbar picks another grid
+or adds a panel.
+
+```tsx
+views: {
+  list: {
+    layouts: [
+      layout.tiles({
+        grid: "1x2", // rows × columns — the default; "2x2", "1x3"…
+        maxTiles: 6, // the default, from 1 to 9
+        action: "read", // or "update", or ({ id, row, tileId, close }) => <Chat … />
+        emptyState: DropHere, // drawn in an empty panel
+        persist: "storage", // the default; "url" (?tiles=…) or false
+      }),
+    ],
+  },
+}
+```
+
+- **Without a mouse** — each row's menu, _Open in a panel…_, lists the panels
+  and a new one; a click on a row opens it in the first empty panel. What a drag
+  starts and ends is announced to screen readers.
+- **On a phone** — one panel at a time, with a tab per panel and one for the
+  list.
+- **From elsewhere** — a drag carries its record under a type of its own
+  resource, `tilesDragType(resource["@id"])`: a sidebar of your own can set it
+  to feed the workspace, and the rows of another resource are refused.
+
+`layout.split()` stays the fixed master-detail: one selected record, in the
+URL. `tiles` shows as many as the reader arranges.
 
 ### Shown fields
 

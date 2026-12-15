@@ -7,6 +7,7 @@ import {
   activityResource,
   commentsResource,
   companiesResource,
+  conversationsResource,
   newslettersResource,
   ordersResource,
   overviewResource,
@@ -39,7 +40,7 @@ function BuilderLink() {
 }
 
 /**
- * The back office of the playground: one area, eleven resources, one menu.
+ * The back office of the playground: one area, twelve resources, one menu.
  *
  * This is the whole administration. There is no screen written by hand
  * anywhere: the lists and their layouts, the filter bars, the forms and the
@@ -67,6 +68,7 @@ export const adminScope: ScopeInterface = {
     ordersResource,
     tasksResource,
     activityResource,
+    conversationsResource,
     settingsResource,
   ],
   decoratorComponent: createAdminLayout({
@@ -113,6 +115,8 @@ export const adminScope: ScopeInterface = {
     companiesResource,
     tasksResource,
     activityResource,
+    // Records side by side: layout.tiles() with a chat in each panel.
+    conversationsResource,
     {
       name: "Blog",
       icon: Newspaper,

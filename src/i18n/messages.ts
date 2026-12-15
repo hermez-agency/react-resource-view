@@ -169,4 +169,34 @@ export const messages: Readonly<Record<string, string>> = {
   Zoom: "Zoom",
   "Zoom in": "Zoom in",
   "Zoom out": "Zoom out",
+  // layout.tiles()
+  "{{title}} opened in panel {{number}}": "{{title}} opened in panel {{number}}",
+  "Panel split: {{title}} opened in panel {{number}}":
+    "Panel split: {{title}} opened in panel {{number}}",
+  "Panel {{number}} closed": "Panel {{number}} closed",
+  "Panel moved": "Panel moved",
+  Grid: "Grid",
+  "Grid {{grid}}": "Grid {{grid}}",
+  "Panel {{number}} added": "Panel {{number}} added",
+  "Add a panel": "Add a panel",
+  Panels: "Panels",
+  List: "List",
+  "Panel {{number}}": "Panel {{number}}",
+  "Drag it onto a panel to open it there, onto the edge of a panel to split it. Its menu does the same from the keyboard.":
+    "Drag it onto a panel to open it there, onto the edge of a panel to split it. Its menu does the same from the keyboard.",
+  "Dragging {{title}}. Drop it on a panel to open it, on its edge to split it.":
+    "Dragging {{title}}. Drop it on a panel to open it, on its edge to split it.",
+  "Open {{title}}": "Open {{title}}",
+  "Open {{title}} in a panel…": "Open {{title}} in a panel…",
+  "Open in a panel…": "Open in a panel…",
+  empty: "empty",
+  "A new panel": "A new panel",
+  "Panel {{number}}: {{title}}": "Panel {{number}}: {{title}}",
+  "Moving panel {{number}}. Drop it on another panel to swap them, on its edge to place it there.":
+    "Moving panel {{number}}. Drop it on another panel to swap them, on its edge to place it there.",
+  "Empty panel": "Empty panel",
+  "Close panel {{number}}": "Close panel {{number}}",
+  "Drop an item here": "Drop an item here",
+  "Or pick one in the list: its menu opens it in a panel.":
+    "Or pick one in the list: its menu opens it in a panel.",
 }

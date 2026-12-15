@@ -10,6 +10,7 @@ import ListSplit from "@/views/list/component/split/ListSplit"
 import { ListItem } from "@/views/list/component/item/ListItem"
 import { ListTree } from "@/views/list/component/tree/ListTree"
 import { ListFeed } from "@/views/list/component/feed/ListFeed"
+import ListTiles from "@/views/list/component/tiles/ListTiles"
 import { ListMap } from "@/views/list/component/map/ListMap"
 import { ListChart } from "@/views/list/component/chart/ListChart"
 
@@ -44,6 +45,7 @@ describe("layout.*", () => {
       layout.map(),
       layout.chart({ groupBy: "status" }),
       layout.feed(),
+      layout.tiles(),
     ]
 
     expect(layouts.map(({ type, id, label }) => [type, id, label])).toEqual([
@@ -59,6 +61,7 @@ describe("layout.*", () => {
       ["map", "map", "Map"],
       ["chart", "chart", "Chart"],
       ["feed", "feed", "Feed"],
+      ["tiles", "tiles", "Tiles"],
     ])
   })
 
@@ -96,6 +99,26 @@ describe("layout.*", () => {
       loaded(layout.chart({ groupBy: "status" }).components.list)
     ).resolves.toBe(ListChart)
     await expect(loaded(layout.feed().components.list)).resolves.toBe(ListFeed)
+    await expect(loaded(layout.tiles().components.list)).resolves.toBe(ListTiles)
+  })
+
+  it("starts a tiles workspace with two panels side by side, kept in the storage", () => {
+    expect(layout.tiles().options).toEqual({
+      grid: "1x2",
+      maxTiles: 6,
+      action: "read",
+      persist: "storage",
+    })
+    expect(layout.tiles({ grid: "2x2", persist: "url" }).options).toMatchObject({
+      grid: "2x2",
+      persist: "url",
+    })
+    expect(() => layout.tiles({ grid: "two" as never })).toThrow(/grid/)
+    expect(() => layout.tiles({ grid: "3x3" })).toThrow(/maxTiles/)
+    expect(() => layout.tiles({ maxTiles: 12 })).toThrow(/maxTiles/)
+    expect(() => layout.tiles({ action: "delete" as never })).toThrow(/action/)
+    expect(() => layout.tiles({ persist: "cookie" as never })).toThrow(/persist/)
+    expect(() => layout.tiles({ grid: "3x3", maxTiles: 9 })).not.toThrow()
   })
 
   it("fills a feed with the date it reads by default, newest first", () => {

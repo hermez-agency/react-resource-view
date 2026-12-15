@@ -1,5 +1,6 @@
 import activitySource from "@/demo/playground/resources/activity.ts?raw"
 import commentsSource from "@/demo/playground/resources/comments.ts?raw"
+import conversationsSource from "@/demo/playground/resources/conversations.ts?raw"
 import companiesSource from "@/demo/playground/resources/companies.ts?raw"
 import newslettersSource from "@/demo/playground/resources/newsletters.ts?raw"
 import ordersSource from "@/demo/playground/resources/orders.ts?raw"
@@ -13,6 +14,7 @@ import {
   ACTIVITY_ID,
   COMMENTS_ID,
   COMPANIES_ID,
+  CONVERSATIONS_ID,
   NEWSLETTERS_ID,
   ORDERS_ID,
   OVERVIEW_ID,
@@ -54,6 +56,7 @@ export const DECLARATIONS: Record<string, Declaration> = {
   [ORDERS_ID]: declaration("orders", ordersSource),
   [TASKS_ID]: declaration("tasks", tasksSource),
   [ACTIVITY_ID]: declaration("activity", activitySource),
+  [CONVERSATIONS_ID]: declaration("conversations", conversationsSource),
   [SETTINGS_ID]: declaration("settings", settingsSource),
 }
 

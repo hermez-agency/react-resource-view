@@ -64,6 +64,25 @@ describe("the documentation site", () => {
     ).toBeInTheDocument()
   })
 
+  it("opens a ticket of the tiles demo in a panel from its menu", async () => {
+    renderAt("/?view=docs/layouts/read")
+    fireEvent.click(
+      await screen.findByRole(
+        "button",
+        { name: "Open Invoice sent twice in a panel…" },
+        WAIT
+      )
+    )
+    fireEvent.click(await screen.findByRole("button", { name: /^Panel 2/ }, WAIT))
+    expect(
+      await screen.findByRole(
+        "region",
+        { name: "Panel 2: Invoice sent twice" },
+        WAIT
+      )
+    ).toBeInTheDocument()
+  })
+
   it("runs a tree, a map and a chart on their own page", async () => {
     renderAt("/?view=docs/tree-map-chart/read")
     expect(

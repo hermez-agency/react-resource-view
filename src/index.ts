@@ -176,6 +176,10 @@ export * from "@/views/list/component/preview/EventPreview"
 export * from "@/views/list/component/preview/PreviewRowComponent"
 export * from "@/views/list/component/preview/formatEventPeriod"
 export { default as ListSplit } from "@/views/list/component/split/ListSplit"
+export {
+  default as ListTiles,
+  tilesDragType,
+} from "@/views/list/component/tiles/ListTiles"
 export * from "@/views/list/component/table/ItemTable"
 export { ListTable } from "@/views/list/component/table/ListTable"
 export * from "@/views/list/component/table/RowTable"
