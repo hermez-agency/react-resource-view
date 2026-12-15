@@ -26,12 +26,12 @@ const ENTRIES = [
   {
     name: "createViewResource",
     code: `import { createViewResource } from "react-resource-view"; console.log(createViewResource)`,
-    limit: 51_000,
+    limit: 53_000,
   },
   {
     name: "layout",
     code: `import { layout } from "react-resource-view"; console.log(layout)`,
-    limit: 26_000,
+    limit: 27_000,
   },
   {
     name: "configureApi",

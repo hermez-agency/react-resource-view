@@ -45,6 +45,7 @@ const PAGES: Array<[view: string, ready: string | RegExp]> = [
   ["admin/admin_products/list", "Ethiopia Yirgacheffe — 250 g"],
   ["admin/admin_orders/list", "CMD-2601"],
   ["admin/admin_tasks/list", "Reorder 250 g kraft bags"],
+  ["admin/admin_conversations/list", "Refactoring a React hook"],
   ["admin/admin_settings/list", "Settings"],
 ]
 

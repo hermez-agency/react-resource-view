@@ -71,7 +71,10 @@ ci-dessous) : ils ne se lancent pas avec les commandes ci-dessus.
   autonome avec son propre `package.json` et son propre `pnpm-lock.yaml` ; il
   installe `react-resource-view` depuis npm, pas depuis ce dépôt —
   `RRV_SOURCE=src|dist` le fait tourner sur le working tree à la place
-  (`website/resourceViewSource.ts`).
+  (`website/resourceViewSource.ts`). Les composants `website/src/ui/chat-*`
+  (et leurs `button`, `badge`, `cn`) viennent du registry Brand Assets
+  (`https://hermez.dev/brand-assets/r/`, items `chat-*`), recopiés tels quels :
+  on les remplace par une nouvelle version du registry, on ne les édite pas.
 - `docs/` — pages de documentation de référence, importent la librairie
   directement depuis `src/` (pas depuis `dist/`) et sont testées par vitest
   avec le reste du paquet. Le site porte le style Hermez de Brand Assets

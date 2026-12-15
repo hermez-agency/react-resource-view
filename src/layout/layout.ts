@@ -10,6 +10,7 @@ import {
   List,
   Newspaper,
   ListTree as ListTreeIcon,
+  LayoutDashboard,
   LucideIcon,
   MapPinned,
   Rows2,
@@ -26,6 +27,8 @@ import type {
 } from "@/ViewResource"
 import { lazyComponent } from "@/internal/lazyComponent"
 import type { GeoPosition } from "@/views/list/component/map/mapProjection"
+import type { TilesGrid } from "@/views/list/component/tiles/tilesGrid"
+import type { TilesPersist } from "@/views/list/component/tiles/useTilesState"
 import type {
   ChartAggregate,
   ChartInterval,
@@ -329,6 +332,56 @@ export interface SplitLayoutOptions {
   action?: "read" | "update"
 }
 
+export type { TilesGrid, TilesPersist }
+
+/** What a panel of `layout.tiles({ action })` is given, when it draws its record itself. */
+export interface TileComponentProps<Item = any> {
+  /** The identifier of the record the panel shows. */
+  id: string
+  /** The record's row, when it is on the page the list shows. */
+  row?: RowInterface<Item & object>
+  /** The panel's own identifier: two panels never share one. */
+  tileId: string
+  /** Closes the panel. */
+  close: () => void
+}
+
+/**
+ * A workspace of panels beside the list, each showing a record: a row dragged
+ * onto a panel opens there, onto a panel's edge splits that panel in two. The
+ * panels are resized by the handles between them, moved by dragging their
+ * header and closed by their button; the reader picks another grid, or adds a
+ * panel, from the toolbar. Without a mouse, each row's menu "Open in a panel…"
+ * does what the drag does. On a phone, one panel at a time, behind tabs.
+ *
+ * `layout.split()` is the fixed master-detail: one record beside the list.
+ * `tiles` shows as many as the reader arranges.
+ */
+export interface TilesLayoutOptions<Item = any> {
+  /**
+   * The panels the workspace starts with, rows × columns: `"1x2"` is two
+   * panels side by side, `"2x2"` four. Defaults to `"1x2"`.
+   */
+  grid?: TilesGrid
+  /** How many panels the reader may open, from 1 to 9. Defaults to 6. */
+  maxTiles?: number
+  /**
+   * What a panel shows of its record: its `"read"` view, its `"update"` view,
+   * or a component of one's own given the record — a chat, a preview, a
+   * player. Defaults to `"read"`.
+   */
+  action?: "read" | "update" | FC<TileComponentProps<Item>>
+  /** Drawn in a panel showing no record — where to drop one. */
+  emptyState?: FC
+  /**
+   * Where the workspace is kept, to find it again on reload: `"storage"`, the
+   * browser's `localStorage` (one entry per resource and layout); `"url"`, the
+   * `tiles` query parameter, for a workspace one shares by its link; `false`,
+   * nowhere. Defaults to `"storage"`.
+   */
+  persist?: TilesPersist
+}
+
 /** How an event of a feed is marked, by its type. */
 export interface FeedTypeStyle {
   /** Drawn in the marker of the event. A dot without one. */
@@ -485,6 +538,9 @@ const ListTimeline = /* @__PURE__ */ lazyComponent<ListComponentPropsInterface>(
 )
 const ListSplit = /* @__PURE__ */ lazyComponent<ListComponentPropsInterface>(() =>
   import("@/views/list/component/split/ListSplit").then((m) => m.default)
+)
+const ListTiles = /* @__PURE__ */ lazyComponent<ListComponentPropsInterface>(() =>
+  import("@/views/list/component/tiles/ListTiles").then((m) => m.default)
 )
 const ListItem = /* @__PURE__ */ lazyComponent<ListComponentPropsInterface>(() =>
   import("@/views/list/component/item/ListItem").then((m) => m.ListItem)
@@ -739,6 +795,25 @@ function split<Item = any>(
   )
 }
 
+/**
+ * A workspace of panels beside the list: drag a record onto a panel to open
+ * it there, onto its edge to split it.
+ */
+function tiles<Item = any>(
+  options?: LayoutOptions<Item> & TilesLayoutOptions<Item>
+): Layout<Item, TilesLayoutOptions<Item>> {
+  return build<Item, TilesLayoutOptions<Item>>(
+    {
+      type: "tiles",
+      icon: LayoutDashboard,
+      components: { list: ListTiles, row: RowColumn, item: DumpItemComponent },
+      optionKeys: ["grid", "maxTiles", "action", "emptyState", "persist"],
+      defaults: { grid: "1x2", maxTiles: 6, action: "read", persist: "storage" },
+    },
+    options
+  )
+}
+
 /** A plain list of records, one per line. */
 function items<Item = any>(
   options?: LayoutOptions<Item> & ItemsLayoutOptions
@@ -924,6 +999,7 @@ export const layout = {
   calendar,
   timeline,
   split,
+  tiles,
   items,
   tree,
   map,
