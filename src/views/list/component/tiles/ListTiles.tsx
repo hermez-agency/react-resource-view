@@ -4,6 +4,8 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type DragEvent,
   type FC,
@@ -19,6 +21,10 @@ import useCurrentViewResourceContext from "@/provider/useCurrentViewResourceCont
 import ViewResourceContextProvider from "@/provider/ViewResourceContextProvider"
 import getIdFromObject from "@/internal/id/getIdFromObject"
 import { getRecordTitle } from "@/internal/object/getRecordTitle"
+import {
+  tilesHeightOf,
+  TILES_MIN_HEIGHT,
+} from "@/views/list/component/tiles/tilesHeight"
 import { useIsMobile } from "@/internal/browser/useIsMobile"
 import { cn } from "@/ui/cn"
 import { Button } from "@/ui/button"
@@ -132,6 +138,34 @@ export default function ListTiles({ rows = [] }: ListComponentPropsInterface) {
   const maxTiles = options.maxTiles ?? 6
   const grid = options.grid ?? "1x2"
   const EmptyComponent = options.emptyState ?? DefaultEmptyState
+  const heightOption = options.height ?? "fill"
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState<string | undefined>(undefined)
+
+  // "fill" is measured from where the workspace really starts, again when the
+  // window resizes or the content above it changes size.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const measure = () =>
+      setHeight(
+        tilesHeightOf(
+          heightOption,
+          root.getBoundingClientRect().top,
+          window.innerHeight
+        )
+      )
+    measure()
+    if (heightOption !== "fill") return
+    window.addEventListener("resize", measure)
+    const observer =
+      typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure)
+    observer?.observe(document.body)
+    return () => {
+      window.removeEventListener("resize", measure)
+      observer?.disconnect()
+    }
+  }, [heightOption])
 
   const [state, setState] = useTilesState({
     key: `${resourceId}:${layout.id || "tiles"}`,
@@ -304,8 +338,13 @@ export default function ListTiles({ rows = [] }: ListComponentPropsInterface) {
   return (
     <TilesContext.Provider value={context}>
       <div
+        ref={rootRef}
         data-slot="tiles"
-        className="flex flex-col gap-3 h-[min(calc(100dvh-13rem),44rem)] min-h-[420px]"
+        className="flex flex-col gap-3"
+        style={{
+          height,
+          minHeight: heightOption === "auto" ? undefined : TILES_MIN_HEIGHT,
+        }}
       >
         <div role="status" aria-live="polite" className="sr-only">
           {announcement}

@@ -108,6 +108,10 @@ describe("layout.*", () => {
       maxTiles: 6,
       action: "read",
       persist: "storage",
+      height: "fill",
+    })
+    expect(layout.tiles({ height: "44rem" }).options).toMatchObject({
+      height: "44rem",
     })
     expect(layout.tiles({ grid: "2x2", persist: "url" }).options).toMatchObject({
       grid: "2x2",
