@@ -111,7 +111,7 @@ export default function RowWrapperColumnComponent({
           screen. */}
       <div
         data-slot="board-column-cards"
-        className="flex max-h-[calc(100dvh-14rem)] min-h-24 flex-col gap-2 overflow-y-auto px-2 pb-2"
+        className="flex max-h-[calc(100dvh-14rem)] min-h-24 flex-col gap-2 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] px-2 pb-2"
       >
         {columnRows.map((row, index) => (
           <BoardCard

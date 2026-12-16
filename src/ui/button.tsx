@@ -19,10 +19,10 @@ const buttonVariants = /* @__PURE__ */ cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
         success:
-          "bg-success text-white shadow-2xs hover:bg-success/90 focus-visible:ring-success/20 dark:focus-visible:ring-success/40",
-        info: "bg-info text-white shadow-2xs hover:bg-info/90 focus-visible:ring-info/20 dark:focus-visible:ring-info/40",
+          "bg-success text-[color:var(--success-foreground,white)] shadow-2xs hover:bg-success/90 focus-visible:ring-success/20 dark:focus-visible:ring-success/40",
+        info: "bg-info text-[color:var(--info-foreground,white)] shadow-2xs hover:bg-info/90 focus-visible:ring-info/20 dark:focus-visible:ring-info/40",
         glory:
-          "bg-glory text-white shadow-2xs hover:bg-glory/90 focus-visible:ring-glory/20 dark:focus-visible:ring-glory/40",
+          "bg-glory text-[color:var(--glory-foreground,white)] shadow-2xs hover:bg-glory/90 focus-visible:ring-glory/20 dark:focus-visible:ring-glory/40",
         warning:
           "bg-warning text-white shadow-2xs hover:bg-warning/90 focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40",
       },

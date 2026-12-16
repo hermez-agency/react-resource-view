@@ -82,7 +82,7 @@ export function AdminMobileNav({
           the left at the width of their names: four of them left the right
           end of a phone empty, and six ran past its edge in a row that
           scrolled without saying so. A name too long for its share is cut. */}
-      <div className="flex items-center gap-1 overflow-x-auto px-2 py-2">
+      <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] px-2 py-2">
         {items.map((item) => {
           const Icon = item.icon
           const active = isActiveEntry(item)
@@ -127,7 +127,7 @@ export function AdminMobileNav({
               {openGroup?.name}
             </DrawerTitle>
           </DrawerHeader>
-          <div className="grid gap-3 overflow-y-auto p-4 pt-0">
+          <div className="grid gap-3 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] p-4 pt-0">
             {openGroup?.items
               ?.filter((subItem) => !subItem.hidden)
               .map((subItem) => {
@@ -157,7 +157,7 @@ export function AdminMobileNav({
             <DrawerHeader>
               <DrawerTitle>{moreLabel}</DrawerTitle>
             </DrawerHeader>
-            <div className="grid gap-3 overflow-y-auto p-4 pt-0">
+            <div className="grid gap-3 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] p-4 pt-0">
               {footerItems.map((item) => {
                 const Icon = item.icon
                 const content = (

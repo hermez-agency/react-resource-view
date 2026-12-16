@@ -315,7 +315,7 @@ export default function ListTiles({ rows = [] }: ListComponentPropsInterface) {
             <div
               role="tablist"
               aria-label={translate("Panels")}
-              className="flex gap-1 overflow-x-auto rounded-lg bg-muted p-1"
+              className="flex gap-1 overflow-x-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] rounded-lg bg-muted p-1"
             >
               {[
                 { id: "list", label: translate("List") },
@@ -401,7 +401,7 @@ function TilesList({
           it. Its menu does the same from the keyboard.
         </Trans>
       </span>
-      <div className="h-full w-full overflow-y-auto">
+      <div className="h-full w-full overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]">
         <div className="flex flex-col gap-2 p-3">
           {rows.map((row, index) => {
             const record = recordOf(row)
@@ -798,7 +798,7 @@ function TileBody({ leaf }: { leaf: TileLeaf & { record: string } }) {
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+    <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] px-4 py-3">
       <ViewResourceContextProvider
         resource={currentResource.resource}
         id={leaf.record}

@@ -185,7 +185,7 @@ export function MultiViewTab() {
         <aside
           className="
             w-full
-            md:sticky md:top-20 md:self-start md:h-[calc(100vh-6rem)] md:overflow-auto
+            md:sticky md:top-20 md:self-start md:h-[calc(100vh-6rem)] md:overflow-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]
             mb-4 md:mb-0
           "
         >

@@ -117,7 +117,10 @@ export function FieldsMenu() {
           </span>
         )}
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-96 gap-2 overflow-y-auto p-2">
+      <PopoverContent
+        align="end"
+        className="max-h-96 gap-2 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] p-2"
+      >
         <ul aria-label={translate("Shown fields")} className="flex flex-col">
           {fields.map(({ field, label, depth }) => {
             const visible = isVisible(field)

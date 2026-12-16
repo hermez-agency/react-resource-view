@@ -737,7 +737,7 @@ function WeekView({
 }) {
   const { resource } = useCurrentViewResourceContext()
   return (
-    <div className="flex flex-col overflow-x-auto">
+    <div className="flex flex-col overflow-x-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]">
       <div className="flex min-w-[700px] border-b">
         <div className="w-16 shrink-0" />
         {days.map((day) => (
