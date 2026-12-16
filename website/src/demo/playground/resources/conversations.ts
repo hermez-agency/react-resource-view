@@ -35,6 +35,8 @@ export const conversationsResource = createViewResource<Conversation>(
             label: "Chats",
             grid: "1x2",
             maxTiles: 4,
+            // Down to the bottom of the window, wherever the list starts.
+            height: "fill",
             action: ConversationPanel,
             components: { row: ConversationRow },
           }),

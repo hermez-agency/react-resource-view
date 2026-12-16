@@ -21,6 +21,11 @@ export interface TilesLayoutOptions<Item = any> {
   action?: "read" | "update" | ComponentType<TileComponentProps<Item>>
   emptyState?: ComponentType
   persist?: "url" | "storage" | false
+  /**
+   * `"fill"` down to the bottom of the window, a CSS length (`"44rem"`,
+   * `"70vh"`) or `"auto"`; a version that predates it ignores it.
+   */
+  height?: "fill" | "auto" | (string & {})
   components?: { row?: ComponentType<any> }
 }
 
