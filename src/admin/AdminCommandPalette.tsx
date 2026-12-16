@@ -302,7 +302,11 @@ export function AdminCommandPalette({
           onKeyDown={onKeyDown}
           className="h-12 w-full border-b border-border bg-transparent px-4 text-sm outline-none"
         />
-        <div id={listId} role="listbox" className="max-h-80 overflow-y-auto p-2">
+        <div
+          id={listId}
+          role="listbox"
+          className="max-h-80 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] p-2"
+        >
           {groups.length === 0 && (
             <p className="px-3 py-6 text-center text-sm text-muted-foreground">
               {translate("No results")}

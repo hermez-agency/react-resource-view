@@ -284,7 +284,7 @@ export default function ListTimeline({ rows = [] }: ListComponentPropsInterface)
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent]">
         <div className="min-w-max">
           <div className="flex sticky top-0 z-20 bg-card border-b">
             <div className="w-40 md:w-52 flex-shrink-0 px-3 py-2 font-medium text-sm border-r bg-muted/50 sticky left-0 z-30">

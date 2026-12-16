@@ -23,16 +23,21 @@
  * contrast), rounded corners and pill buttons, light and `.dark`. Its
  * variables live in `@layer base`, so an application's own variables win.
  *
- * It ships no font: `--typeface-heading` names Bricolage Grotesque, used only
+ * It ships no font: `--typeface-heading` names Schibsted Grotesk, used only
  * if the application loads it (`font-heading`), and the text keeps the
  * system's font. No rule targets the application's own headings either.
+ *
+ * Scrollbars are thin, in the border colour, on a transparent track: the
+ * table container and every scrolling area of the library, and the
+ * application's own too (the rule sits in `@layer base`, so any rule of the
+ * application's wins).
  */
 
 @layer base {
   :root {
     /* Typography */
     --typeface-heading:
-      "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+      "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
     --typeface-body:
       ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
       Arial, sans-serif;
@@ -61,9 +66,12 @@
        writes it on its own 10% tint, where 600 stays under 4.5:1. */
     --destructive: #b91c1c;
     --destructive-foreground: #ffffff;
-    --success: #15803d;
-    --info: #2563eb;
-    --glory: #7c3aed;
+    --success: #4a7049;
+    --success-foreground: #ffffff;
+    --info: #3f5d7a;
+    --info-foreground: #ffffff;
+    --glory: #775068;
+    --glory-foreground: #ffffff;
     --warning: #b45309;
     --border: #e7e5e4;
     --input: #d6d3d1;
@@ -71,47 +79,62 @@
 
     /* Data palette */
     --chart-1: #e46212;
-    --chart-2: #0f766e;
-    --chart-3: #ca8a04;
-    --chart-4: #7c3aed;
-    --chart-5: #2563eb;
+    --chart-2: #44403c;
+    --chart-3: #b08a2e;
+    --chart-4: #78716c;
+    --chart-5: #8a4b2c;
 
     /* Shadows: colour and strength */
     --shadow-color: 28 25 23;
     --shadow-strength: 0.08;
   }
 
-  /* Same hue at night. `success`, `info`, `glory` and `warning` keep their
-     light values: the buttons write white on them. */
+  /* Same hue at night. `warning` keeps its light value: the buttons write
+     white on it. */
   .dark {
     --background: #0c0a09;
     --foreground: #fafaf9;
     --card: #1c1917;
     --card-foreground: #fafaf9;
-    --popover: #292524;
+    --popover: #1c1917;
     --popover-foreground: #fafaf9;
-    --primary: #ff8b44;
-    --primary-foreground: #1c1917;
+    --primary: #f2803f;
+    --primary-foreground: #141414;
     --secondary: #292524;
-    --secondary-foreground: #fafaf9;
+    --secondary-foreground: #e7e5e4;
     --muted: #292524;
     --muted-foreground: #a8a29e;
-    --accent: #2e1d12;
+    --accent: #2b1c12;
     --accent-foreground: #fafaf9;
     --destructive: #f87171;
     --destructive-foreground: #1c1917;
+    --success: #7fa876;
+    --success-foreground: #141414;
+    --info: #7d9fbd;
+    --info-foreground: #141414;
+    --glory: #b595ad;
+    --glory-foreground: #141414;
     --border: #fafaf91c;
-    --input: #fafaf929;
-    --ring: #ff8b44;
+    --input: #44403c;
+    --ring: #f2803f;
 
-    --chart-1: #ff8b44;
-    --chart-2: #2dd4bf;
-    --chart-3: #facc15;
-    --chart-4: #a78bfa;
-    --chart-5: #60a5fa;
+    --chart-1: #f2803f;
+    --chart-2: #e7e5e4;
+    --chart-3: #d9b862;
+    --chart-4: #8a817c;
+    --chart-5: #b5714d;
 
     --shadow-color: 0 0 0;
     --shadow-strength: 0.4;
+  }
+}
+
+/* Thin scrollbars in the border colour, on a transparent track, instead of the
+   system's. Same rule as Brand Assets'. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
   }
 }
 
@@ -133,8 +156,11 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-glory: var(--glory);
+  --color-glory-foreground: var(--glory-foreground);
   --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);

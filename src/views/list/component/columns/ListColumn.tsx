@@ -58,7 +58,11 @@ export default function ListColumn({ rows = [] }: ListComponentPropsInterface) {
     <BoardContext value={board}>
       {/* The columns keep their width and the board scrolls, rather than each
           column shrinking until its cards are unreadable. */}
-      <div className={"flex items-start gap-3 overflow-x-auto pb-2"}>
+      <div
+        className={
+          "flex items-start gap-3 overflow-x-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] pb-2"
+        }
+      >
         {columns.map((currentIdentifier) =>
           // Drawn while a card is in the air, empty or not: it is a place to
           // drop it.

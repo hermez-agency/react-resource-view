@@ -146,7 +146,7 @@ export default function ListSplit({ rows = [] }: ListComponentPropsInterface) {
                   <Trans>Back to the list</Trans>
                 </Button>
               </div>
-              <div className="flex-1 overflow-y-auto px-6 py-4">
+              <div className="flex-1 overflow-y-auto [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] px-6 py-4">
                 <div className="flex flex-col gap-8">
                   <ViewResourceContextProvider
                     resource={currentResource.resource}
