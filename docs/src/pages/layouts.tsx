@@ -461,6 +461,7 @@ const tiles = `layout.tiles<Ticket>({
   action: "read",       // or "update", or a component: ({ id, row, close }) => …
   emptyState: DropHere, // drawn in an empty panel
   persist: "storage",   // the default; "url" to share it by link, false to forget it
+  height: "fill",       // down to the bottom of the window; or "70vh", "44rem", "auto"
 })`
 
 const tilesOptions: [string, string][] = [
@@ -483,6 +484,10 @@ const tilesOptions: [string, string][] = [
   [
     "persist",
     '"storage" (the default) keeps the workspace in localStorage, per resource and layout; "url" in the tiles query parameter; false nowhere.',
+  ],
+  [
+    "height",
+    '"fill" (the default) goes down to the bottom of the window, wherever the workspace starts; a CSS length ("44rem", "70vh") fixes it; "auto" lets the panels decide. Never under 420px; each panel scrolls inside itself.',
   ],
 ]
 

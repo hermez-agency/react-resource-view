@@ -346,6 +346,9 @@ export interface TileComponentProps<Item = any> {
   close: () => void
 }
 
+/** How tall the tiles workspace is: see `TilesLayoutOptions.height`. */
+export type TilesHeight = "fill" | "auto" | (string & {})
+
 /**
  * A workspace of panels beside the list, each showing a record: a row dragged
  * onto a panel opens there, onto a panel's edge splits that panel in two. The
@@ -380,6 +383,14 @@ export interface TilesLayoutOptions<Item = any> {
    * nowhere. Defaults to `"storage"`.
    */
   persist?: TilesPersist
+  /**
+   * How tall the workspace is: `"fill"` goes down to the bottom of the
+   * window, wherever the workspace starts on the page; any CSS length
+   * (`"44rem"`, `"70vh"`) fixes it; `"auto"` lets the panels give it its
+   * height. Never under 420px. Each panel scrolls inside itself. Defaults to
+   * `"fill"`.
+   */
+  height?: TilesHeight
 }
 
 /** How an event of a feed is marked, by its type. */
@@ -807,8 +818,14 @@ function tiles<Item = any>(
       type: "tiles",
       icon: LayoutDashboard,
       components: { list: ListTiles, row: RowColumn, item: DumpItemComponent },
-      optionKeys: ["grid", "maxTiles", "action", "emptyState", "persist"],
-      defaults: { grid: "1x2", maxTiles: 6, action: "read", persist: "storage" },
+      optionKeys: ["grid", "maxTiles", "action", "emptyState", "persist", "height"],
+      defaults: {
+        grid: "1x2",
+        maxTiles: 6,
+        action: "read",
+        persist: "storage",
+        height: "fill",
+      },
     },
     options
   )
