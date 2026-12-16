@@ -15,6 +15,14 @@
    list lives behind an alias (see resourceViewSource.ts). */
 @import "@library-sources";
 
+/* Outside any layer, like hermez.css's own variables, which a rule in a layer
+   would not beat. Red 700 rather than the design system's 600: the destructive
+   button writes it on its own 10% tint, where 600 stays under 4.5:1. Light theme
+   only: the dark one keeps Brand Assets' red. */
+:root:not(.dark) {
+  --destructive: #b91c1c;
+}
+
 /* --------------------------------------------------------------------------
    Theme
    Brand Assets provides the shadcn variables (hermez.css); this is what the
@@ -23,10 +31,6 @@
 
 @layer base {
   :root {
-    /* Red 700 rather than the design system's 600: the destructive button
-       writes it on its own 10% tint, where 600 stays under 4.5:1. */
-    --destructive: #b91c1c;
-
     /* One shade per library. The sidebar is split in two; so is the palette:
        the brand orange for the forms, a deeper orange for the views, both
        dark enough to be read as text. No second hue: every Hermez product
