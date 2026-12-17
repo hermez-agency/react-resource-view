@@ -32,22 +32,25 @@ const collection = (id: string) => async () => ({
 
 function crud(id: string, name: string) {
   return createViewResource<Row>(id, {
-  name,
-  storage: "local",
-  permissions: { delete: false },
-  repository: {
-    getItem: async () => ({
-      data: { "@id": `/api/${id}/1`, "@type": name, id: "1", name: "Ada" },
-    }),
-    getCollection: collection(id),
-  },
-  views: {
-    list: { layouts: [layout.table({ components: { list: () => <div /> } })] },
-  },
-})
+    name,
+    storage: "local",
+    permissions: { delete: false },
+    repository: {
+      getItem: async () => ({
+        data: { "@id": `/api/${id}/1`, "@type": name, id: "1", name: "Ada" },
+      }),
+      getCollection: collection(id),
+    },
+    views: {
+      list: { layouts: [layout.table({ components: { list: () => <div /> } })] },
+    },
+  })
 }
 
-const overviewResource = createViewResource<Row>("admin_overview", { name: "Overview", components: { view: () => <p>At a glance</p> } })
+const overviewResource = createViewResource<Row>("admin_overview", {
+  name: "Overview",
+  components: { view: () => <p>At a glance</p> },
+})
 const usersResource = crud("admin_users", "Users")
 const postsResource = crud("admin_posts", "Posts")
 const commentsResource = crud("admin_comments", "Comments")
@@ -68,10 +71,7 @@ const loadAdminScope = async (): Promise<ScopeInterface> => ({
     usersResource,
     {
       name: "Blog",
-      items: [
-        postsResource,
-        commentsResource,
-      ],
+      items: [postsResource, commentsResource],
     },
     { name: "Inbox", href: "/inbox", badge: () => <>3</> },
   ],
@@ -118,6 +118,9 @@ const originalNavigation = getPorts().navigation
 beforeEach(() => {
   localStorage.clear()
 })
+afterEach(() => {
+  document.cookie = "sidebar_state=; path=/; max-age=0"
+})
 
 afterEach(() => {
   configurePorts({
@@ -161,9 +164,9 @@ describe("AdminSidebarNav, on TanStack Router", () => {
     await renderAt("/playground?view=admin/admin_users/list")
 
     const inbox = sidebar().getByRole("link", { name: /^Inbox/ })
-    expect(inbox.querySelector('[data-slot="sidebar-menu-badge"]')).toHaveTextContent(
-      "3"
-    )
+    expect(
+      inbox.querySelector('[data-slot="sidebar-menu-badge"]')
+    ).toHaveTextContent("3")
   })
 
   it("lights the scope's default page when the URL names none", async () => {
@@ -265,5 +268,51 @@ describe("AdminSidebarNav, without a router", () => {
     })
 
     expect(currentEntries()).toEqual(["Overview"])
+  })
+})
+
+describe("AdminSidebarNav, folded into its icon rail", () => {
+  beforeEach(() => {
+    configurePorts({
+      navigation: tanstackAdapter,
+      routing: { mode: "query", param: "view", basePath: "" },
+    })
+    document.cookie = "sidebar_state=false; path=/"
+  })
+
+  it("keeps one link per entry, the label read but not shown", async () => {
+    await renderAt("/")
+
+    const users = sidebar().getByRole("link", { name: "Users" })
+    expect(users.querySelector(".sr-only")).toHaveTextContent("Users")
+    expect(sidebar().queryByText("3")).toBeNull() // the badge
+  })
+
+  it("opens a group in a floating menu, the active entry lit", async () => {
+    await renderAt("/playground?view=admin/admin_posts/list")
+
+    // The group's icon is lit for the page on screen; the sub-entries only
+    // exist once the menu is open.
+    const trigger = sidebar().getByRole("button", { name: "Blog" })
+    expect(trigger).toHaveAttribute("data-active-child", "true")
+    expect(screen.queryByRole("link", { name: "Posts" })).toBeNull()
+
+    await act(async () => trigger.click())
+
+    const posts = await screen.findByRole("link", { name: "Posts" })
+    expect(posts).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("link", { name: "Comments" })).not.toHaveAttribute(
+      "aria-current"
+    )
+  })
+
+  it("shows the label of an entry in a tooltip on focus", async () => {
+    await renderAt("/")
+
+    await act(async () => sidebar().getByRole("link", { name: "Users" }).focus())
+
+    expect(
+      await screen.findByText("Users", { selector: "[data-slot=tooltip-content]" })
+    ).toBeInTheDocument()
   })
 })

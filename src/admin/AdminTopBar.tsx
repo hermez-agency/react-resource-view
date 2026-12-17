@@ -17,12 +17,21 @@ import { usePermission } from "@/utils/permissionResource"
  * screen, and whatever the host application wants at the other end — a search
  * field, notifications, a user menu.
  */
-export function AdminTopBar({ logo, end }: { logo?: ReactNode; end?: ReactNode }) {
+export function AdminTopBar({
+  logo,
+  end,
+  showSidebarTrigger = true,
+}: {
+  logo?: ReactNode
+  end?: ReactNode
+  /** Off with `sidebarCollapse: "none"`: the sidebar has nothing to fold. */
+  showSidebarTrigger?: boolean
+}) {
   const isMobile = useIsMobile()
 
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-xl sm:px-6">
-      {isMobile ? logo : <SidebarTrigger className="-ml-1" />}
+      {isMobile ? logo : showSidebarTrigger && <SidebarTrigger className="-ml-1" />}
       <AdminBreadcrumb />
       {end && <div className="ml-auto flex shrink-0 items-center gap-1">{end}</div>}
     </header>
@@ -55,10 +64,7 @@ export function AdminBreadcrumb() {
     <Trans>{viewName}</Trans>
   ) : undefined
 
-  const linksToList =
-    Boolean(page) &&
-    !currentResource.parentResource &&
-    canList
+  const linksToList = Boolean(page) && !currentResource.parentResource && canList
 
   const current = "block truncate font-medium text-foreground"
 

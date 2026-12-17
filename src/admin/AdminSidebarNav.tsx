@@ -7,6 +7,8 @@ import { useIsActiveMenuEntry } from "@/admin/useIsActiveMenuEntry"
 import { cn } from "@/ui/cn"
 import { externalLinkProps, isExternalHref } from "@/internal/url/externalLink"
 import { ScrollArea } from "@/ui/scroll-area"
+import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/tooltip"
 import {
   Collapsible,
   CollapsibleContent,
@@ -24,6 +26,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@/ui/sidebar"
 
 const OPEN_GROUPS_STORAGE_KEY = "react-resource-view:admin-sidebar-open-groups"
@@ -50,6 +53,8 @@ function writeOpenGroups(groups: Record<string, boolean>) {
 
 export interface AdminSidebarNavProps {
   logo?: React.ReactNode
+  /** Replaces `logo` in the sidebar folded into its icon rail — a pictogram. */
+  logoCollapsed?: React.ReactNode
   /** Pinned at the bottom of the sidebar, below `footerMenu`. */
   footer?: React.ReactNode
   /** Links pinned at the bottom of the sidebar — help, support, docs... */
@@ -62,25 +67,42 @@ export interface AdminSidebarNavProps {
  * The desktop sidebar of a ready-made admin layout: the scope's `menu`
  * rendered as a two-level navigation, with sub-groups collapsible and their
  * open state remembered across reloads, and an optional block pinned at the
- * bottom.
+ * bottom. Folded into its icon rail, it keeps the logo and the icons of the
+ * entries, each with its label in a tooltip; a group opens in a small floating
+ * menu, and `footer` is dropped.
  *
  * Nothing here is specific to a project — swap it out entirely by passing a
  * different `decoratorComponent` to a scope if this shape doesn't fit.
  */
 export function AdminSidebarNav({
   logo,
+  logoCollapsed,
   footer,
   footerMenu,
   footerMenuTitle,
 }: AdminSidebarNavProps) {
   const scope = useScopeContext()?.scope
   const items = (scope?.menu ?? []).filter((item) => !item.hidden)
-  const footerItems = (footerMenu ?? []).filter((item) => !item.hidden)
+  const { iconRail } = useSidebar()
+  // The rail only has room for an icon: an entry without one is left out.
+  const footerItems = (footerMenu ?? []).filter(
+    (item) => !item.hidden && (!iconRail || item.icon)
+  )
+  const headerLogo = iconRail ? (logoCollapsed ?? logo) : logo
 
   return (
     <Sidebar>
-      {logo && (
-        <SidebarHeader className="h-16 justify-center px-4">{logo}</SidebarHeader>
+      {headerLogo && (
+        <SidebarHeader
+          className={cn(
+            "h-16 justify-center px-4",
+            // Whatever the logo is, it stays inside the rail.
+            iconRail &&
+              "items-center overflow-hidden px-2 [&>*]:max-w-full [&_img]:max-w-full [&_svg]:max-w-full"
+          )}
+        >
+          {headerLogo}
+        </SidebarHeader>
       )}
       <SidebarContent>
         <SidebarGroup>
@@ -93,11 +115,11 @@ export function AdminSidebarNav({
           </ScrollArea>
         </SidebarGroup>
       </SidebarContent>
-      {(footerItems.length > 0 || footer) && (
+      {(footerItems.length > 0 || (footer && !iconRail)) && (
         <SidebarFooter>
           {footerItems.length > 0 && (
             <nav aria-label={footerMenuTitle}>
-              {footerMenuTitle && (
+              {footerMenuTitle && !iconRail && (
                 <div className="fc px-3 pb-1 text-xs font-medium text-muted-foreground">
                   {footerMenuTitle}
                 </div>
@@ -115,7 +137,7 @@ export function AdminSidebarNav({
               </SidebarMenu>
             </nav>
           )}
-          {footer}
+          {!iconRail && footer}
         </SidebarFooter>
       )}
     </Sidebar>
@@ -125,11 +147,53 @@ export function AdminSidebarNav({
 // Leaves the application: a plain anchor, not a router link that would try to
 // resolve it as one of its pages.
 function ExternalNavLink({ item }: { item: MenuItemInterface }) {
+  const { iconRail } = useSidebar()
+
   return (
-    <SidebarMenuButton render={<a {...externalLinkProps(item.href!)} />}>
-      {item.icon && <item.icon />}
-      <span className="fc">{item.name}</span>
-    </SidebarMenuButton>
+    <WithTooltip label={item.name} enabled={iconRail}>
+      <SidebarMenuButton
+        className={iconRail ? RAIL_BUTTON : undefined}
+        render={<a {...externalLinkProps(item.href!)} />}
+      >
+        {item.icon && <item.icon />}
+        <Label iconRail={iconRail}>{item.name}</Label>
+      </SidebarMenuButton>
+    </WithTooltip>
+  )
+}
+
+// A button of the icon rail: the icon alone, centred.
+const RAIL_BUTTON = "justify-center px-0"
+
+// The label stays in the DOM when folded — the accessible name of the entry —
+// but is only read, not shown.
+function Label({
+  iconRail,
+  children,
+}: {
+  iconRail: boolean
+  children: React.ReactNode
+}) {
+  return <span className={cn("fc truncate", iconRail && "sr-only")}>{children}</span>
+}
+
+// The label of an entry of the icon rail, in a tooltip on hover and focus.
+function WithTooltip({
+  label,
+  enabled,
+  children,
+}: {
+  label: string
+  enabled: boolean
+  children: React.ReactElement
+}) {
+  if (!enabled) return children
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -159,6 +223,59 @@ function NavItem({ item }: { item: MenuItemInterface }) {
 }
 
 function NavItemWithChildren({ item }: { item: MenuItemInterface }) {
+  const { iconRail } = useSidebar()
+
+  return iconRail ? <RailGroup item={item} /> : <ExpandedGroup item={item} />
+}
+
+// A group in the icon rail: its icon, lit when a page of the group is on
+// screen, opening the sub-entries in a floating menu on hover or click.
+function RailGroup({ item }: { item: MenuItemInterface }) {
+  const isActive = useIsActiveMenuEntry()
+  const [open, setOpen] = React.useState(false)
+  const children = item.items?.filter((subItem) => !subItem.hidden) ?? []
+  const hasActiveChild = children.some(isActive)
+
+  return (
+    <SidebarMenuItem>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          openOnHover
+          delay={100}
+          render={
+            <SidebarMenuButton
+              isActive={hasActiveChild}
+              data-active-child={hasActiveChild || undefined}
+              className={RAIL_BUTTON}
+            >
+              {item.icon && <item.icon />}
+              <span className="sr-only">{item.name}</span>
+            </SidebarMenuButton>
+          }
+        />
+        <PopoverContent
+          side="right"
+          align="start"
+          sideOffset={8}
+          className="w-52 gap-1 rounded-2xl p-2"
+        >
+          <div className="px-3 py-1 text-xs font-medium text-muted-foreground">
+            {item.name}
+          </div>
+          <ul className="flex flex-col gap-1">
+            {children.map((subItem) => (
+              <li key={subItem.name} onClick={() => setOpen(false)}>
+                <NavSubLink item={subItem} />
+              </li>
+            ))}
+          </ul>
+        </PopoverContent>
+      </Popover>
+    </SidebarMenuItem>
+  )
+}
+
+function ExpandedGroup({ item }: { item: MenuItemInterface }) {
   const isActive = useIsActiveMenuEntry()
   const hasActiveChild = item.items?.some(isActive) ?? false
   const [open, setOpen] = React.useState<boolean>(
@@ -224,21 +341,26 @@ function GroupLink({ item }: { item: MenuItemInterface }) {
   const children = item.items?.filter((subItem) => !subItem.hidden) ?? []
   const href = item.href ?? children[0]?.href ?? "/"
   const active = children.some(isActive)
+  const { iconRail } = useSidebar()
 
   return (
-    <SidebarMenuButton
-      isActive={active}
-      aria-current={active ? "page" : undefined}
-      render={<Link to={href} />}
-    >
-      {item.icon && <item.icon />}
-      <span className="fc">{item.name}</span>
-    </SidebarMenuButton>
+    <WithTooltip label={item.name} enabled={iconRail}>
+      <SidebarMenuButton
+        isActive={active}
+        aria-current={active ? "page" : undefined}
+        className={iconRail ? RAIL_BUTTON : undefined}
+        render={<Link to={href} />}
+      >
+        {item.icon && <item.icon />}
+        <Label iconRail={iconRail}>{item.name}</Label>
+      </SidebarMenuButton>
+    </WithTooltip>
   )
 }
 
 function NavLink({ item }: { item: MenuItemInterface }) {
   const isActive = useIsActiveMenuEntry()
+  const { iconRail } = useSidebar()
 
   if (item.component) {
     const Component = item.component
@@ -248,15 +370,18 @@ function NavLink({ item }: { item: MenuItemInterface }) {
   const active = isActive(item)
 
   return (
-    <SidebarMenuButton
-      isActive={active}
-      aria-current={active ? "page" : undefined}
-      render={<Link to={item.href || "/"} />}
-    >
-      {item.icon && <item.icon />}
-      <span className="fc truncate">{item.name}</span>
-      <EntryBadge item={item} />
-    </SidebarMenuButton>
+    <WithTooltip label={item.name} enabled={iconRail}>
+      <SidebarMenuButton
+        isActive={active}
+        aria-current={active ? "page" : undefined}
+        className={iconRail ? RAIL_BUTTON : undefined}
+        render={<Link to={item.href || "/"} />}
+      >
+        {item.icon && <item.icon />}
+        <Label iconRail={iconRail}>{item.name}</Label>
+        {!iconRail && <EntryBadge item={item} />}
+      </SidebarMenuButton>
+    </WithTooltip>
   )
 }
 

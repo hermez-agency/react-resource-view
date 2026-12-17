@@ -13,10 +13,22 @@ import { useIsMobile } from "@/internal/browser/useIsMobile"
 
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
+const SIDEBAR_WIDTH_ICON = "3.5rem"
+const SIDEBAR_COOKIE_NAME = "sidebar_state"
+const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+
+/**
+ * How the desktop column folds: `"icon"` keeps a narrow rail of icons,
+ * `"offcanvas"` hides it entirely, `"none"` never folds.
+ */
+type SidebarCollapsible = "icon" | "offcanvas" | "none"
 
 type SidebarContextProps = {
   /** Whether the column is unfolded, on a screen wide enough to hold one. */
   open: boolean
+  /** The column is folded into its icon rail (`collapsible="icon"` only). */
+  iconRail: boolean
+  collapsible: SidebarCollapsible
   openMobile: boolean
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
@@ -35,20 +47,43 @@ function useSidebar() {
   return context
 }
 
+function readSidebarCookie(): boolean {
+  if (typeof document === "undefined") return true
+
+  const match = document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith(`${SIDEBAR_COOKIE_NAME}=`))
+
+  return match ? match.split("=")[1] !== "false" : true
+}
+
+function writeSidebarCookie(open: boolean) {
+  if (typeof document === "undefined") return
+
+  document.cookie = `${SIDEBAR_COOKIE_NAME}=${open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax`
+}
+
 /**
- * Minimal version of the shadcn sidebar: one collapse mode — a drawer on
- * mobile, a column folding away on desktop — no icon-only rail, no persisted
- * cookie; the admin layout that uses it is meant to work out of the box, not
- * to be configured before its first render.
+ * Minimal version of the shadcn sidebar: a drawer on mobile, and on desktop a
+ * column that folds into an icon rail, folds away, or never folds
+ * (`collapsible`). Its open state is kept in the `sidebar_state` cookie, like
+ * the shadcn one.
  */
 function SidebarProvider({
   className,
   style,
   children,
+  collapsible = "icon",
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { collapsible?: SidebarCollapsible }) {
   const isMobile = useIsMobile()
-  const [open, setOpen] = React.useState(true)
+  const [openState, setOpenState] = React.useState(readSidebarCookie)
+  // "none" never folds, whatever an earlier cookie says.
+  const open = collapsible === "none" || openState
+  const setOpen = React.useCallback((next: boolean) => {
+    setOpenState(next)
+    writeSidebarCookie(next)
+  }, [])
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // One trigger, two sidebars: the drawer on mobile, the column on desktop.
@@ -59,19 +94,35 @@ function SidebarProvider({
       return
     }
 
-    setOpen((current) => !current)
-  }, [isMobile])
+    if (collapsible !== "none") setOpen(!open)
+  }, [isMobile, collapsible, open, setOpen])
+
+  const iconRail = !isMobile && collapsible === "icon" && !open
 
   const contextValue = React.useMemo<SidebarContextProps>(
-    () => ({ isMobile, open, openMobile, setOpenMobile, toggleSidebar }),
-    [isMobile, open, openMobile, toggleSidebar]
+    () => ({
+      isMobile,
+      open,
+      iconRail,
+      collapsible,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+    }),
+    [isMobile, open, iconRail, collapsible, openMobile, toggleSidebar]
   )
 
   return (
     <SidebarContext.Provider value={contextValue}>
       <div
         data-slot="sidebar-wrapper"
-        style={{ "--sidebar-width": SIDEBAR_WIDTH, ...style } as React.CSSProperties}
+        style={
+          {
+            "--sidebar-width": SIDEBAR_WIDTH,
+            "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
+            ...style,
+          } as React.CSSProperties
+        }
         className={cn("flex min-h-svh w-full", className)}
         {...props}
       >
@@ -82,7 +133,8 @@ function SidebarProvider({
 }
 
 function Sidebar({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { isMobile, open, openMobile, setOpenMobile } = useSidebar()
+  const { isMobile, open, iconRail, collapsible, openMobile, setOpenMobile } =
+    useSidebar()
 
   if (isMobile) {
     return (
@@ -106,16 +158,28 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<"div">)
     <div
       data-slot="sidebar"
       data-state={open ? "expanded" : "collapsed"}
+      data-collapsible={open ? undefined : collapsible}
       className={cn(
         "sticky top-0 hidden h-svh shrink-0 overflow-hidden border-r border-border bg-card text-foreground transition-[width] duration-200 md:flex",
-        open ? "w-(--sidebar-width)" : "w-0 border-r-0",
+        open
+          ? "w-(--sidebar-width)"
+          : iconRail
+            ? "w-(--sidebar-width-icon)"
+            : "w-0 border-r-0",
         className
       )}
       {...props}
     >
-      {/* The column keeps its width while the frame around it closes, so the
-          menu slides out of sight rather than being squeezed on the way. */}
-      <div className="flex h-full w-(--sidebar-width) flex-col" inert={!open}>
+      {/* Offcanvas: the column keeps its width while the frame around it
+          closes, so the menu slides out of sight rather than being squeezed on
+          the way. The icon rail is squeezed instead, its labels being gone. */}
+      <div
+        className={cn(
+          "flex h-full flex-col",
+          iconRail ? "w-full" : "w-(--sidebar-width)"
+        )}
+        inert={!open && !iconRail}
+      >
         {children}
       </div>
     </div>
@@ -315,3 +379,4 @@ export {
   SidebarTrigger,
   useSidebar,
 }
+export type { SidebarCollapsible }

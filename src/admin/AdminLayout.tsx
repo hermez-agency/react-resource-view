@@ -17,6 +17,20 @@ import {
 export interface AdminLayoutProps extends PropsWithChildren {
   /** Rendered in the sidebar header on desktop, and in the top bar on mobile. */
   logo?: ReactNode
+  /**
+   * Shown instead of `logo` when the sidebar is folded into its icon rail —
+   * the pictogram alone. Without it, `logo` is shrunk to fit the rail.
+   */
+  logoCollapsed?: ReactNode
+  /**
+   * What the button left of the breadcrumb does to the desktop sidebar:
+   * `"icon"` (default) folds it into a narrow rail keeping the logo and the
+   * icons of the entries, the label in a tooltip, groups opening in a floating
+   * menu; `"offcanvas"` hides it entirely; `"none"` has no button, the menu
+   * stays open. Open or folded is remembered in the `sidebar_state` cookie.
+   * Mobile is unchanged.
+   */
+  sidebarCollapse?: "icon" | "offcanvas" | "none"
   /** Rendered at the end of the top bar — a search field, a user menu... */
   topBarEnd?: ReactNode
   /**
@@ -49,7 +63,8 @@ export interface AdminLayoutProps extends PropsWithChildren {
 }
 
 /**
- * Ready-made admin template: a collapsible sidebar built from the current
+ * Ready-made admin template: a sidebar (folding into an icon rail by default,
+ * see `sidebarCollapse`) built from the current
  * scope's `menu`, a top bar, a page header with sub-navigation tabs, and a
  * bottom navigation bar on narrow screens instead of the sidebar.
  *
@@ -75,6 +90,8 @@ export interface AdminLayoutProps extends PropsWithChildren {
 export function AdminLayout({
   children,
   logo,
+  logoCollapsed,
+  sidebarCollapse = "icon",
   topBarEnd,
   sidebarFooter,
   footerMenu,
@@ -86,17 +103,22 @@ export function AdminLayout({
   const fullWidth = isFullWidthView(useCurrentViewResourceContext())
 
   return (
-    <SidebarProvider>
+    <SidebarProvider collapsible={sidebarCollapse}>
       {!isMobile && (
         <AdminSidebarNav
           logo={logo}
+          logoCollapsed={logoCollapsed}
           footer={sidebarFooter}
           footerMenu={footerMenu}
           footerMenuTitle={footerMenuTitle}
         />
       )}
       <SidebarInset className="bg-muted/30">
-        <AdminTopBar logo={logo} end={topBarEnd} />
+        <AdminTopBar
+          logo={logo}
+          end={topBarEnd}
+          showSidebarTrigger={sidebarCollapse !== "none"}
+        />
         <div
           data-slot="admin-content"
           data-full-width={fullWidth || undefined}
