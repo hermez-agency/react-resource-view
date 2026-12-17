@@ -63,8 +63,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(react@19.2.7)
       react-resource-view:
-        specifier: ^2.2.0
-        version: 2.2.0(@date-fns/tz@1.5.0)(@tanstack/react-router@1.170.32(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react@19.2.18)(react-data-form@0.3.1(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5)(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3))(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3)
+        specifier: ^2.6.0
+        version: 2.6.0(@date-fns/tz@1.5.0)(@tanstack/react-router@1.170.32(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react@19.2.18)(react-data-form@0.3.1(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5)(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3))(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3)
       resource-registry:
         specifier: ^0.1.0
         version: 0.1.0
@@ -1901,19 +1901,35 @@ packages:
       '@types/react':
         optional: true
 
-  react-resource-view@2.2.0:
-    resolution: {integrity: sha512-xJbKerG8uuHtnl/Y4Tt16FK/F5P9+WVMQApVdvr5mABFE0epfAxQAumF4WiAeEBoxb6LnYJHLkRfVX9EUwI35g==}
+  react-resizable-panels@4.27.5:
+    resolution: {integrity: sha512-XZ0xHXUgs6DKxnRbcadH5NU8E973mOKn4GK816E3WWRWj3ldKgPJ7cWqhLzuDfVrgsj0lirhkm9S1DrbMk53Lw==}
+    peerDependencies:
+      '@types/react': ^18.2.6 || ^19.0.0
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
+  react-resource-view@2.6.0:
+    resolution: {integrity: sha512-cTTKXWmEVUhIkbTohxWLNw80HLTNg1O7t3vmjFaJQq5wg+Bjad6khGsPcSV7dloFxvfIb06pfHFrpmhmaS1SSw==}
     hasBin: true
     peerDependencies:
       '@tanstack/react-router': ^1.170.0
+      next: ^15.0.0 || ^16.0.0
       react: ^18.3.0 || ^19.0.0
       react-data-form: ^0.3.0
       react-dom: ^18.3.0 || ^19.0.0
       react-mini-i18n: ^0.1.0 || ^0.2.0
+      react-router: ^7.0.0
       resource-registry: ^0.1.0
       tailwindcss: ^4.0.0
     peerDependenciesMeta:
       '@tanstack/react-router':
+        optional: true
+      next:
+        optional: true
+      react-router:
         optional: true
       tailwindcss:
         optional: true
@@ -4111,7 +4127,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.2.18
 
-  react-resource-view@2.2.0(@date-fns/tz@1.5.0)(@tanstack/react-router@1.170.32(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react@19.2.18)(react-data-form@0.3.1(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5)(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3))(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3):
+  react-resizable-panels@4.27.5(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react@19.2.7):
+    dependencies:
+      react: 19.2.7
+      react-dom: 19.2.7(react@19.2.7)
+    optionalDependencies:
+      '@types/react': 19.2.18
+
+  react-resource-view@2.6.0(@date-fns/tz@1.5.0)(@tanstack/react-router@1.170.32(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(@types/react@19.2.18)(react-data-form@0.3.1(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5)(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3))(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3):
     dependencies:
       '@base-ui/react': 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@tanstack/react-virtual': 3.14.26(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -4127,6 +4150,7 @@ snapshots:
       react-data-form: 0.3.1(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.0)(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/extensions@3.30.5(@tiptap/core@3.30.5(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5))(@tiptap/pm@3.30.5)(@types/react-dom@19.2.5(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react-mini-i18n@0.2.1(react@19.2.7))(react@19.2.7)(resource-registry@0.1.0)(tailwindcss@4.3.3)
       react-dom: 19.2.7(react@19.2.7)
       react-mini-i18n: 0.2.1(react@19.2.7)
+      react-resizable-panels: 4.27.5(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       resource-registry: 0.1.0
       sonner: 2.0.8(@types/react@19.2.18)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       ssr-safe-storage: 0.1.0
