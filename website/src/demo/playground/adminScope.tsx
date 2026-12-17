@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router"
-import { Blocks, BookOpen, Bug, Github, Newspaper, ShoppingBag } from "lucide-react"
+import {
+  Blocks,
+  BookOpen,
+  Bug,
+  Coffee,
+  Github,
+  Newspaper,
+  ShoppingBag,
+} from "lucide-react"
 import { ActionList } from "react-data-form"
 import { createAdminLayout, type ScopeInterface } from "react-resource-view"
 import { DeclarationButton } from "@/demo/playground/DeclarationButton"
@@ -72,6 +80,16 @@ export const adminScope: ScopeInterface = {
     settingsResource,
   ],
   decoratorComponent: createAdminLayout({
+    // The menu folds into a column of icons by default (`sidebarCollapse:
+    // "icon"`): `logoCollapsed` is what the header shows there, the
+    // pictogram alone, instead of the full logo squeezed into the rail.
+    logo: (
+      <span className="flex items-center gap-2 text-base font-semibold">
+        <Coffee className="size-6 shrink-0 text-primary" />
+        <span className="truncate">Roastery</span>
+      </span>
+    ),
+    logoCollapsed: <Coffee className="size-6 text-primary" />,
     topBarEnd: (
       <>
         <DeclarationButton />

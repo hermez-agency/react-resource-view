@@ -649,7 +649,7 @@ so nothing has to move.
 ## Admin layout
 
 A scope's `decoratorComponent` wraps every view of that scope. `AdminLayout` is
-a ready-made one — a collapsible sidebar built from the scope's `menu`, a top
+a ready-made one — a sidebar folding into a column of icons, built from the scope's `menu`, a top
 bar with a breadcrumb, a page header naming the record on screen, and a bottom
 bar instead of the sidebar on a phone:
 
@@ -663,6 +663,22 @@ const adminScope: ScopeInterface = {
   // One entry per resource; or a list mixing resources, links and groups.
   menu: "auto",
 }
+```
+
+The button left of the breadcrumb folds the sidebar; `sidebarCollapse` says
+into what. `"icon"` (the default) keeps a narrow column with the logo and the
+icon of each entry, its label in a tooltip, and groups opening in a floating
+menu; `"offcanvas"` hides the menu entirely; `"none"` has no button.
+`logoCollapsed` is the logo shown in the folded column (the pictogram alone) —
+without it, `logo` is shrunk to fit. The state is kept in the `sidebar_state`
+cookie, and the phone's bottom bar is unchanged:
+
+```ts
+createAdminLayout({
+  logo: <FullLogo />,
+  logoCollapsed: <Pictogram />,
+  sidebarCollapse: "icon", // or "offcanvas" | "none"
+})
 ```
 
 Links kept out of the way of the pages — help, support, documentation — are

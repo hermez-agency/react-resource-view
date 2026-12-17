@@ -73,6 +73,14 @@ export const adminScope: ScopeInterface = {
   menu: "auto",
 }`
 
+const COLLAPSE = `decoratorComponent: createAdminLayout({
+  logo: <FullLogo />,
+  // Shown in the folded menu, instead of the full logo squeezed into it.
+  logoCollapsed: <Pictogram />,
+  // "icon" (default) | "offcanvas" | "none"
+  sidebarCollapse: "icon",
+})`
+
 const FOOTER = `import { BookOpen, Github, Mail } from "lucide-react"
 import { createAdminLayout } from "react-resource-view"
 
@@ -248,6 +256,38 @@ function AdminLayoutPage() {
         playground puts its link to the builder there.
       </P>
 
+      <H2 id="collapse">Folding the menu</H2>
+
+      <P>
+        The button left of the breadcrumb folds the sidebar. <C>sidebarCollapse</C>{" "}
+        says into what:
+      </P>
+
+      <Ul>
+        <Li>
+          <C>&quot;icon&quot;</C> (the default) — a narrow column keeping the logo and
+          the icon of each entry, its label in a tooltip. A group such as Blog →
+          Posts opens in a small floating menu on hover or click, and the page on
+          screen stays lit. <C>footerMenu</C> keeps its icons (an entry without one
+          is left out) and <C>sidebarFooter</C> is hidden.
+        </Li>
+        <Li>
+          <C>&quot;offcanvas&quot;</C> — the menu hides entirely, as it did until 2.5.
+        </Li>
+        <Li>
+          <C>&quot;none&quot;</C> — no button, the menu stays open.
+        </Li>
+      </Ul>
+
+      <CodeBlock filename="scopes/admin.ts">{COLLAPSE}</CodeBlock>
+
+      <P>
+        <C>logoCollapsed</C> is what the header shows in the folded menu — the
+        pictogram alone. Without it, <C>logo</C> is shrunk to fit the column. Open or
+        folded is remembered in the <C>sidebar_state</C> cookie; the bottom bar of a
+        phone is unchanged. Fold the playground&apos;s Roastery admin to see it.
+      </P>
+
       <H2 id="footer">The bottom of the sidebar</H2>
 
       <P>
@@ -379,6 +419,24 @@ function AdminLayoutPage() {
             type: "ReactNode",
             description:
               "Rendered in the sidebar header on desktop, and in the top bar on mobile.",
+          },
+          {
+            name: "logoCollapsed",
+            type: "ReactNode",
+            description:
+              "Shown instead of logo when the sidebar is folded into its icon rail — the pictogram alone. Without it, logo is shrunk to fit.",
+          },
+          {
+            name: "sidebarCollapse",
+            type: '"icon" | "offcanvas" | "none"',
+            description: (
+              <>
+                What the fold button does on desktop: <C>&quot;icon&quot;</C>{" "}
+                (default) keeps a rail of icons with tooltips, <C>&quot;offcanvas&quot;</C>{" "}
+                hides the menu entirely, <C>&quot;none&quot;</C> has no button. State
+                kept in the <C>sidebar_state</C> cookie.
+              </>
+            ),
           },
           {
             name: "topBarEnd",

@@ -61,6 +61,19 @@ const adminLayoutResource = createViewResource("admin-layout", {
         </Section>
 
         <Section
+          title="Folding the menu"
+          intro="sidebarCollapse sets what the button left of the breadcrumb does: 'icon' (default) folds the sidebar into a column of icons, 'offcanvas' hides it entirely, 'none' removes the button."
+        >
+          <p>
+            In the icon column each entry shows a tooltip with its label, a group
+            opens in a small floating menu, and <code>logoCollapsed</code> replaces
+            the logo — without it, <code>logo</code> is shrunk to fit.{" "}
+            <code>footerMenu</code> keeps its icons, <code>sidebarFooter</code> is
+            hidden. The state is kept in the <code>sidebar_state</code> cookie.
+          </p>
+        </Section>
+
+        <Section
           title="The bottom of the sidebar"
           intro="Help, support, documentation: footerMenu pins links at the bottom of the sidebar, drawn like the menu, under an optional footerMenuTitle; sidebarFooter takes any node instead."
         >

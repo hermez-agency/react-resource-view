@@ -6,6 +6,7 @@ import { AdminLayout, createAdminLayout } from "@/admin/AdminLayout"
 import { ScopeInterface } from "@/scope/scopeInterface"
 import { ViewResourceContextParams } from "@/ViewResourceContext"
 import { ActionList } from "react-data-form"
+import { Bug } from "lucide-react"
 
 /**
  * `AdminLayout` used as a scope's `decoratorComponent`: a ready-made admin
@@ -148,6 +149,7 @@ function mockNarrowScreen() {
 describe("AdminLayout", () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    document.cookie = "sidebar_state=; path=/; max-age=0"
   })
 
   it("renders the scope's menu as navigation links, and the current view", async () => {
@@ -482,6 +484,112 @@ describe("AdminLayout", () => {
       await press({ key: "k", ctrlKey: true })
 
       expect(screen.queryByRole("dialog")).toBeNull()
+    })
+  })
+
+  describe("sidebarCollapse", () => {
+    const toggle = () => screen.getByRole("button", { name: "Toggle sidebar" })
+    const sidebarEl = () => document.querySelector('[data-slot="sidebar"]')!
+
+    it("folds into an icon rail by default, keeping the entries reachable", async () => {
+      await renderAdmin(undefined, createAdminLayout({ logo: <b>Full logo</b> }))
+
+      await act(async () => toggle().click())
+
+      expect(sidebarEl()).toHaveAttribute("data-state", "collapsed")
+      expect(sidebarEl()).toHaveAttribute("data-collapsible", "icon")
+      expect(sidebarEl()).not.toHaveAttribute("inert")
+      expect(sidebarEl().className).toContain("w-(--sidebar-width-icon)")
+      // Links stay, named by their label, which is no longer shown.
+      expect(
+        within(sidebarEl() as HTMLElement).getByRole("link", { name: "Users" })
+      ).toBeInTheDocument()
+    })
+
+    it("shows logoCollapsed in the rail, and logo otherwise", async () => {
+      await renderAdmin(
+        undefined,
+        createAdminLayout({ logo: <b>Full logo</b>, logoCollapsed: <i>Pict</i> })
+      )
+      const header = () => document.querySelector('[data-slot="sidebar-header"]')!
+
+      expect(header()).toHaveTextContent("Full logo")
+      await act(async () => toggle().click())
+      expect(header()).toHaveTextContent("Pict")
+      expect(header()).not.toHaveTextContent("Full logo")
+    })
+
+    it("falls back to the logo when there is no logoCollapsed", async () => {
+      await renderAdmin(undefined, createAdminLayout({ logo: <b>Full logo</b> }))
+      await act(async () => toggle().click())
+
+      expect(
+        document.querySelector('[data-slot="sidebar-header"]')
+      ).toHaveTextContent("Full logo")
+    })
+
+    it("drops the sidebarFooter and keeps footerMenu icons in the rail", async () => {
+      await renderAdmin(
+        undefined,
+        createAdminLayout({
+          sidebarFooter: <p>Plan: Pro</p>,
+          footerMenu: [
+            { name: "Docs", href: "https://example.com", icon: Bug },
+            { name: "No icon", href: "https://example.com/x" },
+          ],
+          footerMenuTitle: "Need help?",
+        })
+      )
+      await act(async () => toggle().click())
+
+      const footer = document.querySelector('[data-slot="sidebar-footer"]')!
+      expect(footer).not.toHaveTextContent("Plan: Pro")
+      expect(footer).not.toHaveTextContent("Need help?")
+      expect(
+        within(footer as HTMLElement).getByRole("link", { name: "Docs" })
+      ).toBeInTheDocument()
+      expect(
+        within(footer as HTMLElement).queryByRole("link", { name: "No icon" })
+      ).toBeNull()
+    })
+
+    it("remembers the open or folded state in a cookie", async () => {
+      const first = await renderAdmin()
+      await act(async () => toggle().click())
+      expect(document.cookie).toContain("sidebar_state=false")
+      first.unmount()
+
+      await renderAdmin()
+      expect(sidebarEl()).toHaveAttribute("data-state", "collapsed")
+    })
+
+    it('"offcanvas" hides the sidebar entirely', async () => {
+      await renderAdmin(
+        undefined,
+        createAdminLayout({ sidebarCollapse: "offcanvas" })
+      )
+      await act(async () => toggle().click())
+
+      expect(sidebarEl()).toHaveAttribute("data-state", "collapsed")
+      expect(sidebarEl()).toHaveAttribute("data-collapsible", "offcanvas")
+      expect(sidebarEl().className).toContain("w-0")
+      expect(sidebarEl().firstElementChild).toHaveAttribute("inert")
+    })
+
+    it('"none" has no button and keeps the menu open', async () => {
+      document.cookie = "sidebar_state=false; path=/"
+      await renderAdmin(undefined, createAdminLayout({ sidebarCollapse: "none" }))
+
+      expect(screen.queryByRole("button", { name: "Toggle sidebar" })).toBeNull()
+      expect(sidebarEl()).toHaveAttribute("data-state", "expanded")
+    })
+
+    it("leaves the mobile bottom bar as it is", async () => {
+      mockNarrowScreen()
+      await renderAdmin(undefined, createAdminLayout({ sidebarCollapse: "icon" }))
+
+      expect(document.querySelector('[data-slot="sidebar"]')).toBeNull()
+      expect(screen.getByRole("button", { name: "Users" })).toBeInTheDocument()
     })
   })
 })
