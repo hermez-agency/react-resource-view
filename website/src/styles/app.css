@@ -5,6 +5,7 @@
    `pnpm run docs:sync-brand` at the root of the repository: do not edit it. The
    rest of this file only holds what the site adds to it. */
 @import "./hermez.css";
+@import "./hermez-sky.css";
 
 /* Also matches the `.dark` element itself (the style's own variant does not). */
 @custom-variant dark (&:where(.dark, .dark *));

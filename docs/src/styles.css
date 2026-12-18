@@ -5,6 +5,7 @@
    which the library keeps publishing as they are. Resync with
    `pnpm run docs:sync-brand`. */
 @import "./hermez.css";
+@import "./hermez-sky.css";
 
 /* Outside any layer, like hermez.css's variables. At night, Brand Assets' red
    is light (#ff6b6b) but hermez.css leaves `--destructive-foreground` to the
