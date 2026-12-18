@@ -3,9 +3,11 @@
 // favicons and sharing card from hermez-agency/brand-assets.
 //
 // The documentation site and the public site (website/) take them. The
-// library's src/styles.css is the theme it publishes: it follows the same
-// values by hand, but is not generated, since the integrators keep their own
-// palette.
+// library's src/styles.css is the theme it publishes: it is not generated —
+// its tokens sit in `@layer base` so that an integrator's own palette wins,
+// and it ships no font — but the value of each token it declares is brought
+// up to Brand Assets' here, light and dark, except the few it sets apart on
+// purpose (LIBRARY_OWN).
 //
 // The shadcn CLI writes into a project with its own package.json, tsconfig and
 // components.json, which docs/ has none of — so it runs in a throwaway project
@@ -34,6 +36,10 @@ const PROJECT_FILES = [
   "favicon-512.png",
   "card.png",
 ]
+
+// Tokens src/styles.css keeps apart from Brand Assets, by block. Each one says
+// why in src/styles.css.
+const LIBRARY_OWN = { ":root": ["--destructive"], ".dark": [] }
 
 const root = resolve(import.meta.dirname, "..")
 const docs = join(root, "docs")
@@ -109,6 +115,26 @@ ${css}`
   // gets the same file, and the fonts it imports are its own dependencies.
   writeFileSync(join(root, "website", "src", "styles", "hermez.css"), style)
 
+  // The library's own stylesheet: the tokens it already declares take Brand
+  // Assets' values. It declares no new one: what it publishes stays a choice.
+  const tokens = declarations(css)
+  const library = join(root, "src", "styles.css")
+  const before = readFileSync(library, "utf8")
+  const after = before.replace(
+    /(^[ \t]*)(:root|\.dark) \{([^{}]*)\}/gm,
+    (_, indent, block, body) => {
+      const own = LIBRARY_OWN[block]
+      const values = tokens[block]
+      const synced = body.replace(/(--[\w-]+):\s*([^;]+);/g, (declaration, name) =>
+        values.has(name) && !own.includes(name)
+          ? `${name}: ${values.get(name)};`
+          : declaration
+      )
+      return `${indent}${block} {${synced}}`
+    }
+  )
+  writeFileSync(library, after)
+
   // The logo: HermezMark and the SVG files. The utility `cn` the registry adds
   // too is the library's own, already at @/ui/cn.
   mkdirSync(join(docs, "src", "identity"), { recursive: true })
@@ -154,9 +180,26 @@ execFileSync(
     "--write",
     join(docs, "src", "hermez.css"),
     join(root, "website", "src", "styles", "hermez.css"),
+    join(root, "src", "styles.css"),
     join(docs, "src", "identity", "hermez-mark.tsx"),
   ],
   { stdio: "inherit" }
 )
 
-console.log(`\nDocs site synced with ${REPOSITORY}@${commit}.`)
+console.log(`\nDocs site and src/styles.css synced with ${REPOSITORY}@${commit}.`)
+
+/** The custom properties of each `:root` and `.dark` block of a stylesheet. */
+function declarations(stylesheet) {
+  const found = { ":root": new Map(), ".dark": new Map() }
+  for (const [, block, body] of stylesheet.matchAll(
+    /^[ \t]*(:root|\.dark) \{([^{}]*)\}/gm
+  )) {
+    for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
+      found[block].set(name, value.trim().replace(/\s+/g, " "))
+    }
+  }
+  if (found[":root"].size === 0 || found[".dark"].size === 0) {
+    throw new Error("No :root or .dark tokens in the registry's stylesheet")
+  }
+  return found
+}
