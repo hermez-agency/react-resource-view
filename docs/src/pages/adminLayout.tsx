@@ -65,7 +65,7 @@ const adminLayoutResource = createViewResource("admin-layout", {
           intro="sidebarCollapse sets what the button left of the breadcrumb does: 'icon' (default) folds the sidebar into a column of icons, 'offcanvas' hides it entirely, 'none' removes the button."
         >
           <p>
-            In the icon column each entry shows a tooltip with its label, a group
+            In the icon column each entry shows a tooltip with its label (and its badge) on hover or focus, none when the sidebar is unfolded, a group
             opens in a small floating menu, and <code>logoCollapsed</code> replaces
             the logo — without it, <code>logo</code> is shrunk to fit.{" "}
             <code>footerMenu</code> keeps its icons, <code>sidebarFooter</code> is

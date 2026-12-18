@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { act, render, screen, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -314,5 +314,41 @@ describe("AdminSidebarNav, folded into its icon rail", () => {
     expect(
       await screen.findByText("Users", { selector: "[data-slot=tooltip-content]" })
     ).toBeInTheDocument()
+  })
+
+  it("keeps the badge of an entry in its tooltip", async () => {
+    await renderAt("/")
+
+    await act(async () => sidebar().getByRole("link", { name: "Inbox" }).focus())
+
+    const tooltip = await screen.findByText("Inbox", {
+      selector: "[data-slot=tooltip-content] *",
+    })
+    expect(tooltip.parentElement).toHaveTextContent("Inbox3")
+  })
+
+  it("hides the tooltip when the focus leaves the entry", async () => {
+    await renderAt("/")
+
+    const users = sidebar().getByRole("link", { name: "Users" })
+    await act(async () => users.focus())
+    await screen.findByText("Users", { selector: "[data-slot=tooltip-content]" })
+
+    await act(async () => users.blur())
+
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=tooltip-content]")).toBeNull()
+    )
+  })
+})
+
+describe("AdminSidebarNav, unfolded", () => {
+  it("shows no tooltip: the name is already on screen", async () => {
+    await renderAt("/")
+
+    await act(async () => sidebar().getByRole("link", { name: "Users" }).focus())
+
+    expect(sidebar().getByRole("link", { name: "Users" })).toBeInTheDocument()
+    expect(document.querySelector("[data-slot=tooltip-content]")).toBeNull()
   })
 })
