@@ -88,7 +88,11 @@ ci-dessous) : ils ne se lancent pas avec les commandes ci-dessus.
   lance `shadcn add` dans un projet jetable et recopie le résultat), puis
   relire le diff et ajouter avec `pnpm add -D` une police que le script
   signale manquante (et, à la main, dans `website/package.json`). Ces
-  fichiers ne s'éditent pas à la main. Le `src/styles.css` publié par la
+  fichiers ne s'éditent pas à la main. Le style de Brand Assets porte aussi
+  l'apparence du gabarit d'administration (entrée active du menu, survol,
+  barre du haut), en règles accrochées aux `data-slot` de `src/admin` et de
+  `src/ui/sidebar.tsx` : renommer ou retirer un de ces repères casse ce style,
+  et l'apparence du gabarit se change dans Brand Assets, pas ici. Le `src/styles.css` publié par la
   librairie n'est pas généré (ses variables restent dans `@layer base`, il
   n'embarque aucune police) mais le même script remet la valeur de chacun de
   ses tokens, clair et sombre, à celle de Brand Assets, sauf ceux de
