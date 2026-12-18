@@ -30,7 +30,10 @@ export function AdminTopBar({
   const isMobile = useIsMobile()
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-xl sm:px-6">
+    <header
+      data-slot="admin-top-bar"
+      className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-xl sm:px-6"
+    >
       {isMobile ? logo : showSidebarTrigger && <SidebarTrigger className="-ml-1" />}
       <AdminBreadcrumb />
       {end && <div className="ml-auto flex shrink-0 items-center gap-1">{end}</div>}
