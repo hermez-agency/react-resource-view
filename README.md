@@ -98,7 +98,7 @@ every page in one Markdown file, code samples included, and the
 generated from the published types, so a declaration is written against the
 exact signatures.
 
-[![The playground's table layout: an Articles list with its layout switcher, its filter bar, and rows of titles, authors, categories, statuses and dates, each editable in place and each offering open, edit and delete](diagrams/react-resource-view.playground.png)](https://hermez.dev/react-resource-view/playground/)
+[![The playground's table layout: a Posts list inside AdminLayout, with its layout switcher, its filter bar, and rows of titles, authors, categories, statuses, dates and views, each editable in place and each offering edit and delete](diagrams/react-resource-view.playground.png)](https://hermez.dev/react-resource-view/playground/)
 
 ## Architecture
 
