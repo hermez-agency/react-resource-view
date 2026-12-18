@@ -266,7 +266,7 @@ function AdminLayoutPage() {
       <Ul>
         <Li>
           <C>&quot;icon&quot;</C> (the default) — a narrow column keeping the logo and
-          the icon of each entry, its label in a tooltip. A group such as Blog →
+          the icon of each entry, its label (and badge) in a tooltip on hover or focus. A group such as Blog →
           Posts opens in a small floating menu on hover or click, and the page on
           screen stays lit. <C>footerMenu</C> keeps its icons (an entry without one
           is left out) and <C>sidebarFooter</C> is hidden.

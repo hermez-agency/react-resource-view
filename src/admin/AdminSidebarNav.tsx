@@ -8,7 +8,6 @@ import { cn } from "@/ui/cn"
 import { externalLinkProps, isExternalHref } from "@/internal/url/externalLink"
 import { ScrollArea } from "@/ui/scroll-area"
 import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/tooltip"
 import {
   Collapsible,
   CollapsibleContent,
@@ -150,15 +149,14 @@ function ExternalNavLink({ item }: { item: MenuItemInterface }) {
   const { iconRail } = useSidebar()
 
   return (
-    <WithTooltip label={item.name} enabled={iconRail}>
-      <SidebarMenuButton
-        className={iconRail ? RAIL_BUTTON : undefined}
-        render={<a {...externalLinkProps(item.href!)} />}
-      >
-        {item.icon && <item.icon />}
-        <Label iconRail={iconRail}>{item.name}</Label>
-      </SidebarMenuButton>
-    </WithTooltip>
+    <SidebarMenuButton
+      tooltip={<EntryTooltip item={item} />}
+      className={iconRail ? RAIL_BUTTON : undefined}
+      render={<a {...externalLinkProps(item.href!)} />}
+    >
+      {item.icon && <item.icon />}
+      <Label iconRail={iconRail}>{item.name}</Label>
+    </SidebarMenuButton>
   )
 }
 
@@ -177,23 +175,19 @@ function Label({
   return <span className={cn("fc truncate", iconRail && "sr-only")}>{children}</span>
 }
 
-// The label of an entry of the icon rail, in a tooltip on hover and focus.
-function WithTooltip({
-  label,
-  enabled,
-  children,
-}: {
-  label: string
-  enabled: boolean
-  children: React.ReactElement
-}) {
-  if (!enabled) return children
+// The tooltip of an entry of the icon rail: its label, and its badge when it
+// has one — folded, the badge has no room beside the icon.
+function EntryTooltip({ item }: { item: MenuItemInterface }) {
+  const Badge = item.badge
+  if (!Badge) return <>{item.name}</>
 
   return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <span className="flex items-center gap-2">
+      {item.name}
+      <span className="font-mono tabular-nums opacity-80">
+        <Badge menuItem={item} />
+      </span>
+    </span>
   )
 }
 
@@ -344,17 +338,16 @@ function GroupLink({ item }: { item: MenuItemInterface }) {
   const { iconRail } = useSidebar()
 
   return (
-    <WithTooltip label={item.name} enabled={iconRail}>
-      <SidebarMenuButton
-        isActive={active}
-        aria-current={active ? "page" : undefined}
-        className={iconRail ? RAIL_BUTTON : undefined}
-        render={<Link to={href} />}
-      >
-        {item.icon && <item.icon />}
-        <Label iconRail={iconRail}>{item.name}</Label>
-      </SidebarMenuButton>
-    </WithTooltip>
+    <SidebarMenuButton
+      tooltip={<EntryTooltip item={item} />}
+      isActive={active}
+      aria-current={active ? "page" : undefined}
+      className={iconRail ? RAIL_BUTTON : undefined}
+      render={<Link to={href} />}
+    >
+      {item.icon && <item.icon />}
+      <Label iconRail={iconRail}>{item.name}</Label>
+    </SidebarMenuButton>
   )
 }
 
@@ -370,18 +363,17 @@ function NavLink({ item }: { item: MenuItemInterface }) {
   const active = isActive(item)
 
   return (
-    <WithTooltip label={item.name} enabled={iconRail}>
-      <SidebarMenuButton
-        isActive={active}
-        aria-current={active ? "page" : undefined}
-        className={iconRail ? RAIL_BUTTON : undefined}
-        render={<Link to={item.href || "/"} />}
-      >
-        {item.icon && <item.icon />}
-        <Label iconRail={iconRail}>{item.name}</Label>
-        {!iconRail && <EntryBadge item={item} />}
-      </SidebarMenuButton>
-    </WithTooltip>
+    <SidebarMenuButton
+      tooltip={<EntryTooltip item={item} />}
+      isActive={active}
+      aria-current={active ? "page" : undefined}
+      className={iconRail ? RAIL_BUTTON : undefined}
+      render={<Link to={item.href || "/"} />}
+    >
+      {item.icon && <item.icon />}
+      <Label iconRail={iconRail}>{item.name}</Label>
+      {!iconRail && <EntryBadge item={item} />}
+    </SidebarMenuButton>
   )
 }
 

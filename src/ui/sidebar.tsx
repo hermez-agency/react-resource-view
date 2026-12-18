@@ -10,6 +10,7 @@ import { cn } from "@/ui/cn"
 import { Button } from "@/ui/button"
 import { Drawer, DrawerContent } from "@/ui/drawer"
 import { useIsMobile } from "@/internal/browser/useIsMobile"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/ui/tooltip"
 
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
@@ -297,13 +298,22 @@ const sidebarMenuButtonVariants = /* @__PURE__ */ cva(
 function SidebarMenuButton({
   render,
   isActive = false,
+  tooltip,
   className,
   ...props
 }: useRender.ComponentProps<"button"> &
   React.ComponentProps<"button"> & {
     isActive?: boolean
+    /**
+     * Shown beside the button on hover and keyboard focus, only while the
+     * sidebar is folded into its icon rail (never on mobile, where the sidebar
+     * is a drawer). The button keeps its own accessible name: keep the label in
+     * the DOM, `sr-only` when folded.
+     */
+    tooltip?: React.ReactNode
   } & VariantProps<typeof sidebarMenuButtonVariants>) {
-  return useRender({
+  const { iconRail } = useSidebar()
+  const button = useRender({
     defaultTagName: "button",
     props: mergeProps<"button">(
       { className: cn(sidebarMenuButtonVariants(), className) },
@@ -312,6 +322,15 @@ function SidebarMenuButton({
     render,
     state: { slot: "sidebar-menu-button", active: isActive },
   })
+
+  if (!tooltip || !iconRail) return button
+
+  return (
+    <Tooltip>
+      <TooltipTrigger render={button} />
+      <TooltipContent>{tooltip}</TooltipContent>
+    </Tooltip>
+  )
 }
 
 function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
