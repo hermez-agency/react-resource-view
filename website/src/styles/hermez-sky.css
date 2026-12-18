@@ -1,0 +1,28 @@
+/*
+ * Le ciel du thème « Orbite », à la demande : l'item `hermez-sky` du registry,
+ * à importer après le style Hermez. Pour une vitrine, une doc ou un bac à
+ * sable ; une application de travail s'en tient au fond de nuit du style.
+ *
+ * En sombre, un dégradé et rien d'autre : au fond de nuit et à sa bande
+ * froide s'ajoutent trois voiles de couleur très légers, comme une galaxie
+ * lointaine : un violet en haut à droite, un bleu sarcelle en bas à gauche,
+ * une braise orange au creux de la bande. Ni étoiles ni mouvement : le fond
+ * reste fixe, le contenu défile devant. En clair, pas de ciel : un fond net.
+ */
+.dark body {
+  background-image:
+    radial-gradient(ellipse 58% 46% at 80% 14%, #7a4fe024, transparent 70%),
+    radial-gradient(ellipse 52% 42% at 14% 78%, #2f9fc41c, transparent 70%),
+    radial-gradient(ellipse 34% 26% at 58% 56%, #f2803f14, transparent 70%),
+    linear-gradient(118deg, transparent 30%, #4c63b61f 52%, transparent 72%),
+    linear-gradient(180deg, #04060b 0%, #070a16 100%);
+  background-attachment: fixed;
+}
+
+/*
+ * Devant le ciel, le verre du style se fait plus transparent : il y a quelque
+ * chose à laisser voir.
+ */
+.dark :is(.bg-card, .bg-popover) {
+  background-color: color-mix(in oklab, var(--card) 58%, transparent);
+}

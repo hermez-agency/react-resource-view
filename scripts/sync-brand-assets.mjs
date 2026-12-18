@@ -26,8 +26,15 @@ import { Buffer } from "node:buffer"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
-const REGISTRY = "https://hermez.dev/brand-assets/r/{name}.json"
-const ITEMS = ["@hermez/hermez", "@hermez/hermez-logo"]
+// BRAND_ASSETS_REGISTRY points at another registry, to try one built locally
+// (in brand-assets: `REGISTRY_URL=http://localhost:3000/r/ pnpm registry:build`).
+const REGISTRY =
+  process.env.BRAND_ASSETS_REGISTRY ??
+  "https://hermez.dev/brand-assets/r/{name}.json"
+const ITEMS = ["@hermez/hermez", "@hermez/hermez-sky", "@hermez/hermez-logo"]
+// The sky (@hermez/hermez-sky): a stylesheet of its own, taken by the sites,
+// which import it after hermez.css. The library ships none.
+const SKY_FILES = ["hermez-sky.css"]
 const REPOSITORY = "hermez-agency/brand-assets"
 const PROJECT_FILES = [
   "icon.svg",
@@ -114,6 +121,11 @@ ${css}`
   // website/ is a project of its own (it installs the library from npm): it
   // gets the same file, and the fonts it imports are its own dependencies.
   writeFileSync(join(root, "website", "src", "styles", "hermez.css"), style)
+  for (const file of SKY_FILES) {
+    const from = join(work, "src", "styles", file)
+    copyFileSync(from, join(docs, "src", file))
+    copyFileSync(from, join(root, "website", "src", "styles", file))
+  }
 
   // The library's own stylesheet: the tokens it already declares take Brand
   // Assets' values. It declares no new one: what it publishes stays a choice.
@@ -180,6 +192,8 @@ execFileSync(
     "--write",
     join(docs, "src", "hermez.css"),
     join(root, "website", "src", "styles", "hermez.css"),
+    join(docs, "src", "hermez-sky.css"),
+    join(root, "website", "src", "styles", "hermez-sky.css"),
     join(root, "src", "styles.css"),
     join(docs, "src", "identity", "hermez-mark.tsx"),
   ],
