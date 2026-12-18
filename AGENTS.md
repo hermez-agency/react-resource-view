@@ -87,9 +87,14 @@ ci-dessous) : ils ne se lancent pas avec les commandes ci-dessus.
   Assets : `pnpm run docs:sync-brand` (`scripts/sync-brand-assets.mjs`, qui
   lance `shadcn add` dans un projet jetable et recopie le résultat), puis
   relire le diff et ajouter avec `pnpm add -D` une police que le script
-  signale manquante. Ces fichiers ne s'éditent pas à la main. Le
-  `src/styles.css` publié par la librairie n'est pas concerné : le site le
-  charge d'abord et `hermez.css`, hors couche, le recouvre.
+  signale manquante (et, à la main, dans `website/package.json`). Ces
+  fichiers ne s'éditent pas à la main. Le `src/styles.css` publié par la
+  librairie n'est pas généré (ses variables restent dans `@layer base`, il
+  n'embarque aucune police) mais le même script remet la valeur de chacun de
+  ses tokens, clair et sombre, à celle de Brand Assets, sauf ceux de
+  `LIBRARY_OWN` (le rouge destructif, plus sombre pour le contraste), qui
+  s'éditent à la main. Le site de doc le charge d'abord et `hermez.css`, hors
+  couche, le recouvre.
 - `diagrams/` — source du diagramme d'architecture
   (`react-resource-view.architecture.json`) et images générées, publiées sur
   le site et dans le README.

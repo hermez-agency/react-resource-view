@@ -6,6 +6,14 @@
    `pnpm run docs:sync-brand`. */
 @import "./hermez.css";
 
+/* Outside any layer, like hermez.css's variables. At night, Brand Assets' red
+   is light (#ff6b6b) but hermez.css leaves `--destructive-foreground` to the
+   white of `:root`, under 3:1 on it: the night ink instead, the same value as
+   the library's own src/styles.css. */
+.dark {
+  --destructive-foreground: #05070d;
+}
+
 /* The library's components live outside this folder, so Tailwind is told
    explicitly where to look for the classes they use. */
 @source "../../src";

@@ -68,7 +68,7 @@ export const Route = createRootRoute({
         { property: "og:url", content: canonical },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: ogImage },
-        { name: "theme-color", content: "#e46212" },
+        { name: "theme-color", content: "#ea6a1f" },
       ],
       links: [
         { rel: "canonical", href: canonical },
