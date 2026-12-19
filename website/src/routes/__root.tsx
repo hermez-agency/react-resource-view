@@ -126,7 +126,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   })
 
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={lang} className="dark" suppressHydrationWarning>
       <head>
         {/* First, and blocking: a reader on github.io leaves before anything paints. */}
         <script dangerouslySetInnerHTML={{ __html: PAGES_REDIRECT_SCRIPT }} />

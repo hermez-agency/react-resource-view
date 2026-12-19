@@ -8,6 +8,9 @@ export type Theme = "light" | "dark"
 /**
  * Runs before the first paint, so the page never flashes the wrong theme.
  *
+ * Dark unless the reader explicitly chose light: the system preference
+ * (`prefers-color-scheme`) is ignored on purpose.
+ *
  * It is inlined into the document head as a blocking script rather than an
  * effect: an effect runs after hydration, which is several frames too late for
  * a background colour.
@@ -16,10 +19,7 @@ export const THEME_INIT_SCRIPT = `
 (function () {
   try {
     var stored = localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)});
-    var dark = stored
-      ? stored === "dark"
-      : window.matchMedia("(prefers-color-scheme: dark)").matches;
-    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.classList.toggle("dark", stored !== "light");
   } catch (e) {}
 })();
 `
@@ -52,11 +52,9 @@ const theme = {
     }
   },
 
-  /** The system preference, used until the reader overrides it. */
-  preferred(): Theme {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light"
+  /** What applies when the reader chose nothing: dark, whatever the system says. */
+  fallback(): Theme {
+    return "dark"
   },
 
   /** Writes the theme to the document, which is the only place the CSS looks. */
@@ -80,42 +78,33 @@ const listeners = new Set<() => void>()
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
 
-  // Another tab of the site toggling the theme, and the system preference
-  // changing under a reader who never picked one, both have to reach this tab.
-  const media = window.matchMedia("(prefers-color-scheme: dark)")
+  // Another tab of the site toggling the theme has to reach this tab.
 
   function onStorage(event: StorageEvent) {
     if (event.key !== null && event.key !== THEME_STORAGE_KEY) return
-    theme.apply(theme.stored() ?? theme.preferred())
-  }
-
-  function onSystemChange() {
-    if (theme.stored()) return
-    theme.apply(theme.preferred())
+    theme.apply(theme.stored() ?? theme.fallback())
   }
 
   window.addEventListener("storage", onStorage)
-  media.addEventListener("change", onSystemChange)
 
   return () => {
     listeners.delete(listener)
     window.removeEventListener("storage", onStorage)
-    media.removeEventListener("change", onSystemChange)
   }
 }
 
 /**
  * The theme the document is in.
  *
- * The server has no reader to ask, so it answers "light" — the same answer the
- * browser gives on its first render, which is what keeps hydration honest. The
+ * The server has no reader to ask, so it answers "dark" — the default, and the
+ * answer the browser gives on its first render unless the reader chose light, which is what keeps hydration honest. The
  * real value arrives with the first subscription, one frame later.
  */
 export function useTheme(): Theme {
   return useSyncExternalStore(
     subscribe,
     () => theme.current(),
-    () => "light" as const
+    () => "dark" as const
   )
 }
 
@@ -127,7 +116,7 @@ export function ThemeToggle() {
   // the stored choice back on mount repairs the document if anything since —
   // a hydration recovery, an extension, a bfcache restore — has dropped it.
   useEffect(() => {
-    theme.apply(theme.stored() ?? theme.preferred())
+    theme.apply(theme.stored() ?? theme.fallback())
   }, [])
 
   const toggle = useCallback(() => {
