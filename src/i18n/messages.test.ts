@@ -95,7 +95,56 @@ function literalKeys(file: string): string[] {
   return keys
 }
 
+/** The attributes a reader, or a screen reader, reads. */
+const READ_ATTRIBUTES = ["aria-label", "alt", "placeholder", "title"]
+
+/**
+ * The texts written straight into the markup, which no dictionary reaches: a
+ * literal `aria-label`, words between two tags other than `<Trans>`.
+ */
+function hardCodedTexts(file: string): string[] {
+  const texts: string[] = []
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  )
+  const hasWords = (text: string) => /\p{L}{2}/u.test(text)
+
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isJsxAttribute(node) &&
+      READ_ATTRIBUTES.includes(node.name.getText()) &&
+      node.initializer &&
+      ts.isStringLiteral(node.initializer) &&
+      hasWords(node.initializer.text)
+    ) {
+      texts.push(`${file}: ${node.initializer.text}`)
+    }
+    if (
+      ts.isJsxText(node) &&
+      hasWords(node.text) &&
+      !(
+        ts.isJsxElement(node.parent) &&
+        node.parent.openingElement.tagName.getText() === "Trans"
+      )
+    ) {
+      texts.push(`${file}: ${jsxText(node.text)}`)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+
+  return texts
+}
+
 describe("messages", () => {
+  it("leaves no text written straight into the markup", () => {
+    expect(sourceFiles("src").flatMap(hardCodedTexts)).toEqual([])
+  })
+
   it("has an entry for every literal key the library translates", () => {
     const used = sourceFiles("src").flatMap(literalKeys)
     const absent = [...new Set(used)].filter((key) => !(key in messages))

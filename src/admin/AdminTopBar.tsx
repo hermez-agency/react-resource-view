@@ -1,6 +1,6 @@
 import { ReactNode } from "react"
 import { ActionList } from "react-data-form"
-import { Trans } from "react-mini-i18n"
+import { Trans, translate } from "react-mini-i18n"
 import { ChevronRight } from "lucide-react"
 import { Link } from "@/ports"
 import { SidebarTrigger } from "@/ui/sidebar"
@@ -61,11 +61,11 @@ export function AdminBreadcrumb() {
   // it creates one. A list, or a page of its own, is the resource itself.
   // A record's name is data, not a string of the interface: it is not
   // translated.
-  const page = record ? (
-    (recordTitle ?? (recordId ? `#${recordId}` : <Trans>{viewName}</Trans>))
-  ) : action === ActionList.create ? (
-    <Trans>{viewName}</Trans>
-  ) : undefined
+  const page = record
+    ? (recordTitle ?? (recordId ? `#${recordId}` : viewName))
+    : action === ActionList.create
+      ? viewName
+      : undefined
 
   const linksToList = Boolean(page) && !currentResource.parentResource && canList
 
@@ -74,7 +74,7 @@ export function AdminBreadcrumb() {
   return (
     // Cut at the room the bar gives it: its first steps never shrink, and
     // they ran under whatever the bar's end holds.
-    <nav aria-label="Breadcrumb" className="min-w-0 overflow-hidden">
+    <nav aria-label={translate("Breadcrumb")} className="min-w-0 overflow-hidden">
       <ol className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         {scopeLabel && (
           <li className="hidden shrink-0 items-center gap-1.5 sm:flex">

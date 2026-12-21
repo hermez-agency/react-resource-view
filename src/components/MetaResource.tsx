@@ -1,5 +1,6 @@
 import { useEffect } from "react"
 import { getPorts } from "@/ports"
+import { useViewTitle } from "@/definition/viewTitle"
 import useCurrentViewResourceContext from "@/provider/useCurrentViewResourceContext"
 
 export default function MetaResourceComponent() {
@@ -9,7 +10,12 @@ export default function MetaResourceComponent() {
   // no `window` while rendering on a server, and a page whose metadata throws
   // renders nothing at all — which is precisely the markup a crawler reads.
   const { pathname } = getPorts().navigation.useLocation()
-  const viewName = currentResource?.view?.title ?? appName
+  const viewName =
+    useViewTitle(
+      currentResource?.view?.title,
+      currentResource?.resourceAction,
+      currentResource?.resource?.name
+    ) ?? appName
   const pageTitle = viewName === appName ? viewName : `${viewName} · ${appName}`
   const canonical = `${appUrl}${pathname}`
 

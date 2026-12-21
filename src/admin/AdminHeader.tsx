@@ -7,6 +7,7 @@ import { useIsActiveMenuEntry } from "@/admin/useIsActiveMenuEntry"
 import useCurrentViewResourceContext from "@/provider/useCurrentViewResourceContext"
 import ResourceViewButton from "@/action/ResourceViewButton"
 import { generateLinkByResource } from "@/routes/routes"
+import { useViewTitle } from "@/definition/viewTitle"
 import { usePermission } from "@/utils/permissionResource"
 import getIdFromObject from "@/internal/id/getIdFromObject"
 import { getRecordTitle } from "@/internal/object/getRecordTitle"
@@ -24,7 +25,11 @@ import { ArrowLeft } from "lucide-react"
 export function useAdminPageTitle() {
   const currentResource = useCurrentViewResourceContext()
   const action = currentResource.resourceAction
-  const viewName = currentResource.resource?.views?.[action]?.title
+  const viewName = useViewTitle(
+    currentResource.resource?.views?.[action]?.title,
+    action,
+    currentResource.resource?.name
+  )
   // A record page only: a `read` with no id is a page of its own — a
   // documentation page, an overview — and its data is not a record.
   const record = currentResource.id
@@ -86,6 +91,9 @@ export function AdminHeader() {
     )
   }
 
+  // No view at this address: what says so is drawn in place of the view.
+  if (!resource) return null
+
   // A list writes its own title: all that is left here is the way back out of
   // a nested one.
   if (titleIsWrittenByTheView) {
@@ -106,8 +114,8 @@ export function AdminHeader() {
     canList
 
   // A record's name is data, not a string of the interface: only the view's
-  // own name goes through the translations.
-  const title = recordTitle ?? (viewName && <Trans>{viewName}</Trans>)
+  // own name went through the translations.
+  const title = recordTitle ?? viewName
   // The action is only worth a line of its own once the title is the record's
   // name; otherwise it already is the title.
   const subtitleAction = recordTitle ? viewName : undefined
@@ -142,7 +150,7 @@ export function AdminHeader() {
 
             {(subtitleAction || recordId) && (
               <p className="fc mt-1 text-sm text-muted-foreground">
-                {subtitleAction && <Trans>{subtitleAction}</Trans>}
+                {subtitleAction}
                 {subtitleAction && recordId && " · "}
                 {recordId && `#${recordId}`}
               </p>

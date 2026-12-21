@@ -797,6 +797,13 @@ draws the scope's `forbiddenFallback` instead of the form. A function is told
 the record, and may answer asynchronously; the answers are cached per record
 while a list is on screen. In a component, `usePermission("delete", record)`.
 
+### An address that leads nowhere
+
+A URL naming a resource or an action that does not exist draws "Page not found"
+in place of the view, inside the layout — the menu stays. `notFoundFallback`
+replaces it, on the scope or on the configuration of `ResourceViewProvider`; the
+console says what was asked and what is registered.
+
 ### Where a view opens
 
 `views.<action>.open` is decided once, by the view. Anything but `page` is

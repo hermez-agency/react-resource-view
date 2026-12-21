@@ -16,12 +16,12 @@ import {
   ViewResourceContext,
   ViewResourceContextParams,
 } from "@/ViewResourceContext"
-import { resourceRegistered } from "resource-registry"
 import { MultiViewTab } from "@/components/MultiViewTab"
 import { ChildViewResourceDialog } from "@/components/ChildViewResourceDialog"
 import MetaResourceComponent from "@/components/MetaResource"
 import getIdFromObject from "@/internal/id/getIdFromObject"
 import { toggleValue } from "@/internal/array/array"
+import { describeMissingView } from "@/utils/missingView"
 import { resolveViewResourceContext } from "@/utils/resolveViewResourceContext"
 import { processViewResourceContext } from "@/utils/processViewResourceContext"
 import { FilterInterface } from "@/views/list/filter/useFilter"
@@ -149,21 +149,13 @@ export default function ViewResourceContextProvider({
 
   // The view comes from the resource: test the resource first, or an unknown
   // one is reported as a missing view.
-  if (!viewResource.resource) {
+  // An address that names neither is not found by `ResourceViewProvider`: what
+  // throws here is a view written in the code.
+  if (!viewResource.resource || !viewResource.view) {
     console.warn(viewResource)
-    const registered = Object.keys(resourceRegistered).join(", ")
-    throw new Error(
-      `Resource "${viewResource.resourceId}" is not registered. Registered: ${registered || "none"}`,
-      { cause: viewResource }
-    )
-  }
-  if (!viewResource.view) {
-    console.warn(viewResource)
-    const available = Object.keys(viewResource.resource.views ?? {}).join(", ")
-    throw new Error(
-      `Resource "${viewResource.resourceId ?? viewResource.resource.id}" has no "${viewResource.resourceAction}" view. Available: ${available || "none"}`,
-      { cause: viewResource }
-    )
+    throw new Error(describeMissingView(viewResource, viewResource.resource), {
+      cause: viewResource,
+    })
   }
 
   const loadData = async () => {

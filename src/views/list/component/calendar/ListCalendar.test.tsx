@@ -68,14 +68,14 @@ describe.each([
   [
     "fr",
     fr,
-    ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+    ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
   ],
 ])("the weekday names of the month in %s", (_name, dateLocale, expected) => {
   afterEach(() => {
     configurePorts({ dateLocale: enUS })
   })
 
-  it("follow the first day of the week of the locale", () => {
+  it("follow the language and the first day of the week of the locale", () => {
     configurePorts({ dateLocale })
     const { container } = render(<ListCalendar rows={[]} />)
 

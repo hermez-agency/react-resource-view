@@ -133,6 +133,15 @@ describe("parseLink", () => {
     })
   })
 
+  it("keeps a segment whose % is malformed as it is, instead of throwing", () => {
+    expect(parseLink("/admin/%E0%A4/read/%E0%A4")).toEqual({
+      scope: "admin",
+      resourceId: "%E0%A4",
+      resourceAction: ActionList.read,
+      id: "%E0%A4",
+    })
+  })
+
   it("parses a plain link with scope, resourceId and action", () => {
     const params = parseLink("/pro/animals/list")
     expect(params).toEqual({

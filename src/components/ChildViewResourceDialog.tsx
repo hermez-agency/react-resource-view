@@ -5,6 +5,8 @@ import { buttonVariants } from "@/ui/button"
 import { Link, useNavigate } from "@/ports"
 import { generateLink } from "@/routes/routes"
 import { findResource } from "@/utils/findResource"
+import { describeMissingView, hasView } from "@/utils/missingView"
+import { useViewTitle } from "@/definition/viewTitle"
 import { usePermission } from "@/utils/permissionResource"
 import { ActionList } from "react-data-form"
 import { ViewResourceContextParams } from "@/ViewResourceContext"
@@ -68,6 +70,10 @@ export function ChildViewResourceDialog({
 
   const childAction = (childViewResource.resourceAction ??
     ActionList.read) as ActionList
+  if (!hasView(childResource, childAction)) {
+    console.warn(describeMissingView(childViewResource, childResource))
+    return null
+  }
   const declared = childResource.views?.[childAction]?.open ?? BUILT_IN_OPEN.dialog
   let frame = declared
 
@@ -120,6 +126,7 @@ function ChildViewFrame({ childViewResource, frame }: ChildViewFrameProps) {
   const childAction = (childViewResource.resourceAction ??
     ActionList.read) as ActionList
   const childView = childResource.views?.[childAction]
+  const title = useViewTitle(childView?.title, childAction, childResource.name)
   // Asked without the record, which loads inside the frame: the update view
   // checks it again, record in hand, before drawing its form.
   const canUpdate = usePermission(ActionList.update, undefined, childResource)
@@ -273,7 +280,7 @@ function ChildViewFrame({ childViewResource, frame }: ChildViewFrameProps) {
      with the sentence that introduces the table. */
   return (
     <Frame
-      title={<Trans>{childView?.title ?? childAction}</Trans>}
+      title={title ?? <Trans>{childAction}</Trans>}
       close={close}
       expandHref={expandHref}
       actions={editButton}

@@ -9,6 +9,8 @@ import { ViewResourceContextParams } from "../ViewResourceContext"
 import { PageLoader } from "@/ui/Loader"
 import { ResourceViewConfigurationContext } from "@/provider/ResourceViewConfigurationContext"
 import { adoptResources } from "@/scope/resolveScope"
+import { findMissingView } from "@/utils/missingView"
+import { NotFoundView } from "@/provider/NotFoundView"
 import { NavigationIndicator } from "@/navigation/NavigationIndicator"
 
 export interface CurrentResourceFactoryComponentPropsInterface {
@@ -67,7 +69,9 @@ function ResourceViewProviderInner({
   // An application without scopes still names one for its links: the
   // resources it was given link within it.
   const scopeName =
-    viewResourceContextParams.scope ?? parentParams?.scope ?? configuration?.defaultScope
+    viewResourceContextParams.scope ??
+    parentParams?.scope ??
+    configuration?.defaultScope
   if (scopeName) adoptResources(scopeName, configuration?.resources)
 
   const decorator =
@@ -75,11 +79,20 @@ function ResourceViewProviderInner({
   const hasResource = !!(
     viewResourceContextParams.resourceId || viewResourceContextParams.resource
   )
+  const missing = hasResource
+    ? findMissingView(viewResourceContextParams)
+    : undefined
 
   return (
     <ResourceViewConfigurationContext value={{ configuration }}>
       <NavigationIndicator loader={configuration?.navigationLoader}>
-        {hasResource ? (
+        {missing ? (
+          <NotFoundView
+            params={viewResourceContextParams}
+            message={missing}
+            decoratorComponent={decorator}
+          />
+        ) : hasResource ? (
           <ViewResourceContextProvider
             key={
               (viewResourceContextParams.resourceId ?? "") +
