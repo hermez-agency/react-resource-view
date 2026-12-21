@@ -54,16 +54,6 @@ import { ActionList } from "react-data-form"
 import { useNavigate } from "@/ports"
 import { useViewLinkBuilder } from "@/open/childViewRoute"
 
-// Indexed like Date#getDay(): Sunday first.
-const WEEKDAY_KEYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-]
 const HOUR_HEIGHT = 64
 // Below Tailwind's `sm`: a month cell is too narrow to hold an event title.
 const NARROW_MONTH_QUERY = "(max-width: 639px)"
@@ -422,12 +412,8 @@ function MonthView({
     <>
       <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium uppercase text-muted-foreground">
         {days.slice(0, 7).map((day) => (
-          <div key={"weekday-" + WEEKDAY_KEYS[day.getDay()]} className="py-1">
-            {narrow ? (
-              format(day, "EEEEE", { locale: getDateLocale() })
-            ) : (
-              <Trans>{WEEKDAY_KEYS[day.getDay()]}</Trans>
-            )}
+          <div key={"weekday-" + day.getDay()} className="py-1">
+            {format(day, narrow ? "EEEEE" : "EEEE", { locale: getDateLocale() })}
           </div>
         ))}
       </div>

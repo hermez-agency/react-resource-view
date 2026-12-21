@@ -5,6 +5,7 @@ import { getPorts } from "@/ports"
 import { useScopeContext } from "@/scope/Scope"
 import { createItemMenuWithResource, MenuItemInterface } from "@/menu/menu"
 import { generateLink } from "@/routes/routes"
+import { translateViewTitle } from "@/definition/viewTitle"
 import { permissionResource } from "@/utils/permissionResource"
 import { getCollectionItems } from "@/api/collection"
 import getIdFromObject from "@/internal/id/getIdFromObject"
@@ -93,7 +94,11 @@ function useStaticEntries(open: boolean): PaletteEntry[] {
               {
                 id: `create:${resource["@id"]}`,
                 group: "Actions",
-                label: resource.views.create.title,
+                label: translateViewTitle(
+                  resource.views.create.title,
+                  ActionList.create,
+                  resource.name
+                ),
                 href: generateLink({
                   resourceId: resource["@id"],
                   scope: scope.name,

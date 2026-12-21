@@ -107,8 +107,17 @@ export function encodeIri(path: string | number): string {
   return encodeURIComponent(value)
 }
 
+/**
+ * A segment of the URL, decoded. One whose `%` is malformed — a link cut short,
+ * or edited by hand — is kept as it is: it names nothing, and says so where it
+ * is looked up.
+ */
 export function decodeIri(key: string): string {
-  return decodeURIComponent(key)
+  try {
+    return decodeURIComponent(key)
+  } catch {
+    return key
+  }
 }
 
 export function generateLinkByResource({

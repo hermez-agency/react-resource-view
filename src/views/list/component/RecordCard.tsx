@@ -83,13 +83,8 @@ export function RecordCard({
         // every card of a row to the tallest one, and without it a card whose
         // record is one line shorter puts its buttons a line higher than its
         // neighbours.
-        <div
-          className={cn(
-            "mt-auto flex flex-wrap gap-2",
-            frame && "border-t border-border pt-3"
-          )}
-        >
-          <ListResourceViewButton data={row.data} />
+        <div className={cn("mt-auto", frame && "border-t border-border pt-3")}>
+          <ListResourceViewButton data={row.data} wrap />
         </div>
       )}
     </div>

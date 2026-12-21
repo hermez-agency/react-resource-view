@@ -20,6 +20,12 @@ export interface ResourceConfigInterface {
   authorizationFallback?: ReactNode
   forbiddenFallback?: ReactNode
   /**
+   * Drawn inside the layout when the address names a resource or an action
+   * that does not exist, unless the scope sets its own. "Page not found" by
+   * default.
+   */
+  notFoundFallback?: ReactNode
+  /**
    * What shows while moving from one view to the next, until the new view has
    * its data: a thin bar along the top of the screen by default. A node or a
    * component replaces it; `false` shows nothing.

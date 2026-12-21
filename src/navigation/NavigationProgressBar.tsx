@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { translate } from "react-mini-i18n"
 import { cn } from "@/ui/cn"
 import { useMediaQuery } from "@/internal/browser/useMediaQuery"
 
@@ -67,7 +68,7 @@ export function NavigationProgressBar({
   return (
     <div
       role="progressbar"
-      aria-label="Loading"
+      aria-label={translate("Loading")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(progress)}

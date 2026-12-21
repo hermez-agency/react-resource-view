@@ -5,6 +5,7 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { PanelLeftIcon } from "lucide-react"
+import { Trans } from "react-mini-i18n"
 
 import { cn } from "@/ui/cn"
 import { Button } from "@/ui/button"
@@ -207,7 +208,9 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">Toggle sidebar</span>
+      <span className="sr-only">
+        <Trans>Toggle sidebar</Trans>
+      </span>
     </Button>
   )
 }

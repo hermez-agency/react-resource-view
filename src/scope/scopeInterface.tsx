@@ -3,7 +3,6 @@ import { MenuItemInterface } from "@/menu/menu"
 import { ViewResourceContextParams } from "@/ViewResourceContext"
 import type { ViewResource } from "@/ViewResource"
 
-
 export class UnauthorizedError extends Error {
   readonly status = 401
   constructor(message = "Not Logged") {
@@ -22,8 +21,7 @@ export class ForbiddenError extends Error {
 
 /** An entry of a scope's menu: a link, a group of links — or a resource. */
 export type ScopeMenuEntry =
-  | ViewResource
-  | (Omit<MenuItemInterface, "items"> & { items?: ScopeMenuEntry[] })
+  ViewResource | (Omit<MenuItemInterface, "items"> & { items?: ScopeMenuEntry[] })
 
 export interface ScopeInterface {
   name: string
@@ -58,6 +56,11 @@ export interface ScopeInterface {
    * place of a view whose action the resource refuses.
    */
   forbiddenFallback?: ReactNode
+  /**
+   * Drawn in place of the view, inside the layout, when the address names a
+   * resource or an action that does not exist.
+   */
+  notFoundFallback?: ReactNode
 }
 
 /** A scope once loaded: its menu made of links only. */

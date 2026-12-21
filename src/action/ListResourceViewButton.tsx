@@ -1,6 +1,5 @@
-import ResourceViewButton, {
-  ResourceButtonProps,
-} from "@/action/ResourceViewButton"
+import ResourceViewButton, { ResourceButtonProps } from "@/action/ResourceViewButton"
+import { cn } from "@/ui/cn"
 import { ButtonGroup } from "@/ui/button-group"
 import { ActionList } from "react-data-form"
 import useCurrentViewResourceContext from "@/provider/useCurrentViewResourceContext"
@@ -36,6 +35,18 @@ export function useRowActions(
   return (declared as ActionList[] | undefined) ?? DEFAULT_ROW_ACTIONS
 }
 
+export interface ListResourceViewButtonProps extends Omit<
+  ResourceButtonProps,
+  "action"
+> {
+  /**
+   * Lets the buttons go to the next line when they are wider than what holds
+   * them — a card, a phone. Off by default: in a table, the column takes the
+   * width of the buttons instead.
+   */
+  wrap?: boolean
+}
+
 /**
  * The buttons at the end of a row.
  *
@@ -45,13 +56,22 @@ export function useRowActions(
  * width taken from the columns. Permissions are applied by each button, so an
  * action listed here that the resource forbids simply renders nothing.
  */
-export default function ListResourceViewButton(
-  props: Omit<ResourceButtonProps, "action">
-) {
+export default function ListResourceViewButton({
+  wrap = false,
+  ...props
+}: ListResourceViewButtonProps) {
   const actions = useRowActions(props.resource)
 
   return (
-    <ButtonGroup>
+    <ButtonGroup
+      className={cn(
+        wrap && "max-w-full flex-wrap gap-1",
+        // A name longer than the whole line is written on two, in a button that
+        // grows with it, rather than cut at the edge.
+        wrap &&
+          "*:h-auto *:min-h-10 *:max-w-full *:shrink *:py-2 *:whitespace-normal *:[overflow-wrap:anywhere]"
+      )}
+    >
       {actions.map((action) => (
         <ResourceViewButton key={action} action={action} {...props} />
       ))}

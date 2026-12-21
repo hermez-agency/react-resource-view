@@ -211,6 +211,12 @@ function Scopes() {
             description: "Shown on a 403 instead of the scope.",
           },
           {
+            name: "notFoundFallback",
+            type: "ReactNode",
+            description:
+              "Shown inside the layout when the URL names a resource or an action that does not exist.",
+          },
+          {
             name: "decoratorComponent",
             type: "FC<{ children }>",
             description: (
@@ -279,6 +285,12 @@ function Scopes() {
             type: "ReactNode",
             description:
               "Shown on a 403, unless the scope sets its own. Defaults to an “Access denied” message.",
+          },
+          {
+            name: "notFoundFallback",
+            type: "ReactNode",
+            description:
+              "Shown inside the layout when the URL names a resource or an action that does not exist, unless the scope sets its own. Defaults to a “Page not found” message.",
           },
           {
             name: "scopeFallback",

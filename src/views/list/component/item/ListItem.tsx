@@ -32,14 +32,19 @@ export function ListItem({ rows = [] }: ListComponentPropsInterface) {
         <ul className="divide-y divide-border">
           {rows.map((row, index) => (
             <li key={rowKey(row, index, currentResource?.resource)}>
-              <div className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40">
-                <SelectRowCheckbox row={row} />
-                <div className="min-w-0 flex-1">
-                  <DefaultRowComponent row={row} />
+              {/* Side by side as long as the record keeps `basis-48` beside its
+                  actions; on a line of their own under it otherwise — the
+                  buttons used to be drawn over the title on a phone. */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40">
+                <div className="flex min-w-0 flex-1 basis-48 items-center gap-4">
+                  <SelectRowCheckbox row={row} />
+                  <div className="min-w-0 flex-1">
+                    <DefaultRowComponent row={row} />
+                  </div>
                 </div>
-                <div className="flex shrink-0 gap-2">
+                <div className="max-w-full min-w-0">
                   {row.pending !== "create" && (
-                    <ListResourceViewButton data={row.data} />
+                    <ListResourceViewButton data={row.data} wrap />
                   )}
                 </div>
               </div>
