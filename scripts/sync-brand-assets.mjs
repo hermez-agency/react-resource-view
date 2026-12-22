@@ -44,9 +44,9 @@ const PROJECT_FILES = [
   "card.png",
 ]
 
-// Tokens src/styles.css keeps apart from Brand Assets, by block. Each one says
-// why in src/styles.css.
-const LIBRARY_OWN = { ":root": ["--destructive"], ".dark": [] }
+// Tokens src/styles.css keeps apart from Brand Assets, by block: none today.
+// One listed here says why in src/styles.css.
+const LIBRARY_OWN = { ":root": [], ".dark": [] }
 
 const root = resolve(import.meta.dirname, "..")
 const docs = join(root, "docs")

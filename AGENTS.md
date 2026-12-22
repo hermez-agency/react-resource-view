@@ -96,8 +96,7 @@ ci-dessous) : ils ne se lancent pas avec les commandes ci-dessus.
   librairie n'est pas généré (ses variables restent dans `@layer base`, il
   n'embarque aucune police) mais le même script remet la valeur de chacun de
   ses tokens, clair et sombre, à celle de Brand Assets, sauf ceux de
-  `LIBRARY_OWN` (le rouge destructif, plus sombre pour le contraste), qui
-  s'éditent à la main. Le site de doc le charge d'abord et `hermez.css`, hors
+  `LIBRARY_OWN` (vide aujourd'hui), qui s'éditeraient à la main. Le site de doc le charge d'abord et `hermez.css`, hors
   couche, le recouvre.
 - `diagrams/` — source du diagramme d'architecture
   (`react-resource-view.architecture.json`) et images générées, publiées sur
@@ -167,6 +166,14 @@ export const tasks = createViewResource<Task>("tasks", {
   règle de style dans eslint qui le doublonnerait.
 
 ## Pièges connus
+
+- **Orientation et rayon dans `src/ui`** : Base UI pose
+  `data-orientation="…"`, pas `data-horizontal`. Écrire
+  `data-[orientation=horizontal]:`, qui marche sans variante déclarée (la
+  plupart des intégrateurs n'en déclarent pas) ; `stylesheet.test.ts` le
+  vérifie. Une classe qui remplace une taille posée par une de ces variantes
+  porte le même préfixe. Les contrôles (boutons, champs, sélecteurs, groupes,
+  onglets) sont en `rounded-lg`, soit `--radius`.
 
 - **`tsdown.config.ts` a une liste `external` explicite** (`react`,
   `react-dom`, `react-mini-i18n`, `jsonld-item`, `resource-registry`,

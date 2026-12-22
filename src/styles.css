@@ -64,10 +64,7 @@
     --muted-foreground: #4a5370;
     --accent: #fff1e8;
     --accent-foreground: #0b1020;
-    /* A darker shade of the design system's red (#d42a3a): the destructive
-       button writes it on its own 10% tint, where #d42a3a stays under 4.5:1.
-       Kept apart by scripts/sync-brand-assets.mjs (LIBRARY_OWN). */
-    --destructive: #b62432;
+    --destructive: #b81f2f;
     --destructive-foreground: #ffffff;
     --success: #2f7a5b;
     --success-foreground: #ffffff;
@@ -75,7 +72,7 @@
     --info-foreground: #ffffff;
     --glory: #5b4a9a;
     --glory-foreground: #ffffff;
-    --warning: #b45309;
+    --warning: #a34a08;
     --border: #dde2ee;
     --input: #c9d0e0;
     --ring: #ea6a1f;

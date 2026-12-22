@@ -16,15 +16,6 @@
    list lives behind an alias (see resourceViewSource.ts). */
 @import "@library-sources";
 
-/* Outside any layer, like hermez.css's own variables, which a rule in a layer
-   would not beat. A darker shade of the design system's red (#d42a3a): the
-   destructive button writes it on its own 10% tint, where #d42a3a stays under
-   4.5:1 — the same value as the library's styles.css. Light theme only: the
-   dark one keeps Brand Assets' red. */
-:root:not(.dark) {
-  --destructive: #b62432;
-}
-
 /* At night, Brand Assets' red is light (#ff6b6b) but its stylesheet leaves
    `--destructive-foreground` to the white of `:root`, under 3:1 on it: the
    night ink instead, the same value as the library's styles.css. */

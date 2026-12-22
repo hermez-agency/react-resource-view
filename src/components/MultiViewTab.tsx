@@ -213,7 +213,7 @@ export function MultiViewTab() {
             className="
               sticky top-20 self-start
               w-56 shrink-0
-              border-none rounded-xl
+              border-none
               flex flex-col items-stretch justify-start
               gap-1
               h-auto
@@ -236,7 +236,11 @@ export function MultiViewTab() {
               bg-background/80 backdrop-blur supports-backdrop-filter:bg-background/60
             "
           >
-            <ScrollArea orientation="horizontal">
+            <ScrollArea
+              orientation="horizontal"
+              // Room for the scrollbar under the tabs, only when they overflow.
+              viewportClassName="data-has-overflow-x:pb-2.5"
+            >
               <TabsList
                 aria-label={translate("Sub-views")}
                 className="
@@ -244,7 +248,7 @@ export function MultiViewTab() {
                   border-none md:border
                   gap-1 md:gap-2
                   flex-nowrap flex
-                  h-auto
+                  group-data-[orientation=horizontal]/tabs:h-auto
                 "
               >
                 {triggers}
