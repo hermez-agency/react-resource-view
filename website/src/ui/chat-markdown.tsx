@@ -4,6 +4,37 @@ import { Check, Copy } from "lucide-react"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 
+/** Le bouton « Copier » d'un bloc de code, qui confirme la copie. */
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = React.useState(false)
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  React.useEffect(() => () => clearTimeout(timer.current), [])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      return
+    }
+    setCopied(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <>
+      <Button variant="ghost" size="xs" onClick={copy}>
+        {copied ? <Check /> : <Copy />}
+        {copied ? "Copié" : "Copier"}
+      </Button>
+      <span className="sr-only" role="status">
+        {copied ? "Code copié dans le presse-papiers" : ""}
+      </span>
+    </>
+  )
+}
+
 /** Un bloc de code et son bouton « Copier ». */
 function ChatCodeBlock({
   code,
@@ -14,22 +45,6 @@ function ChatCodeBlock({
   language?: string
   className?: string
 }) {
-  const [copied, setCopied] = React.useState(false)
-  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-
-  React.useEffect(() => () => clearTimeout(timer.current), [])
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code)
-    } catch {
-      return
-    }
-    setCopied(true)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCopied(false), 2000)
-  }
-
   return (
     <div
       data-slot="chat-code-block"
@@ -37,13 +52,7 @@ function ChatCodeBlock({
     >
       <div className="flex items-center justify-between border-b border-border py-1 pr-1 pl-3">
         <span className="font-mono text-xs text-muted-foreground">{language || "texte"}</span>
-        <Button variant="ghost" size="xs" onClick={copy}>
-          {copied ? <Check /> : <Copy />}
-          {copied ? "Copié" : "Copier"}
-        </Button>
-        <span className="sr-only" role="status">
-          {copied ? "Code copié dans le presse-papiers" : ""}
-        </span>
+        <CopyButton text={code} />
       </div>
       <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-sm leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
         <code>{code}</code>
@@ -205,4 +214,4 @@ function ChatMarkdown({ children, className }: { children: string; className?: s
   )
 }
 
-export { ChatCodeBlock, ChatMarkdown }
+export { ChatCodeBlock, ChatMarkdown, CopyButton }

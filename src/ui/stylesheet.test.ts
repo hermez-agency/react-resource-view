@@ -243,6 +243,15 @@ describe("the stylesheet built from src/", () => {
     expect(wrong).toEqual([])
   })
 
+  // Base UI says `data-orientation="horizontal"`: `data-horizontal:` needs a
+  // variant the library does not ship, and matches nothing without it.
+  it("reads the orientation from the attribute Base UI writes", async () => {
+    const wrong = selectors(await builtSheet()).filter((selector) =>
+      /\[data-(horizontal|vertical)\]/.test(selector)
+    )
+    expect(wrong).toEqual([])
+  })
+
   it("has no `~` that styles any slot, or anything", async () => {
     const wrong = selectors(await builtSheet())
       .flatMap(items)
