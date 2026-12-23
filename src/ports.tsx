@@ -23,7 +23,8 @@ export interface NavigateOptions {
   replace?: boolean
   /**
    * Whether the router should scroll back to the top. The views set it to
-   * false when switching tabs, to keep the reading position.
+   * false when switching tabs, and when a view opens, changes or closes over
+   * the page, to keep the reading position.
    */
   resetScroll?: boolean
 }
@@ -35,10 +36,16 @@ export interface LinkPropsInterface extends Omit<
 > {
   to: string
   children?: ReactNode
+  /**
+   * As in {@link NavigateOptions.resetScroll}, for the navigation a click on
+   * the link makes: false on a link opening a view over the page. Not an
+   * anchor attribute: keep it off the `<a>`.
+   */
+  resetScroll?: boolean
 }
 
 /**
- * The router primitives the views use: four required, one optional.
+ * The router primitives the views use: four required, two optional.
  *
  * Any router can satisfy this. An adapter for TanStack Router ships with the
  * package:
@@ -69,6 +76,13 @@ export interface NavigationPortInterface {
   Link: ComponentType<LinkPropsInterface>
   /** Redirects on render. */
   Navigate: ComponentType<{ to: string; replace?: boolean }>
+  /**
+   * Returns the function going back one entry of the history, which closes a
+   * view opened over the page. Called as a hook. Optional: without it, the
+   * views call `window.history.back()`. Needed by a router that scrolls to the
+   * top on the browser's Back.
+   */
+  useBack?: () => () => void
   /**
    * Whether the router is resolving a navigation — loading a route's code or
    * data — read as a hook. Optional: without it, a navigation counts from a
@@ -174,7 +188,7 @@ const fallbackNavigation: NavigationPortInterface = {
     searchStr: isBrowser() ? window.location.search : "",
     search: undefined,
   }),
-  Link: ({ to, children, ...rest }) => (
+  Link: ({ to, children, resetScroll: _resetScroll, ...rest }) => (
     <a href={to} {...rest}>
       {children}
     </a>

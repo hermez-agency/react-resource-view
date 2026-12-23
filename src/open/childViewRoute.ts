@@ -47,6 +47,11 @@ export interface ViewLinkInterface {
   /** Where the view is: its page, or the routed view with the view over it. */
   to: string
   frame: OpenFrame
+  /**
+   * To give the link or the navigation that follows it: false when the view
+   * opens over the page, which stays where it was scrolled.
+   */
+  resetScroll?: boolean
   /** To call on the click that follows the link: the focus comes back to it. */
   onOpen: (event: MouseEvent<HTMLElement>) => void
 }
@@ -103,6 +108,7 @@ export function useViewLinkBuilder(): (params: ViewLinkParams) => ViewLinkInterf
     return {
       to: generateLink({ ...parentParams, childViewResource }),
       frame,
+      resetScroll: false,
       onOpen: (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         if (event.button !== 0) return

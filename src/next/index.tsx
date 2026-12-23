@@ -40,8 +40,8 @@ export const nextAdapter: NavigationPortInterface = {
     }
   },
 
-  Link: ({ to, children, ...rest }) => (
-    <NextLink href={to} {...rest}>
+  Link: ({ to, children, resetScroll, ...rest }) => (
+    <NextLink href={to} scroll={resetScroll !== false} {...rest}>
       {children}
     </NextLink>
   ),

@@ -30,7 +30,7 @@ const CUSTOM = `configurePorts({
     useNavigate: () => {
       const navigate = useRouterNavigate()
       return ({ to, replace, resetScroll }) =>
-        navigate(to, { replace, preventScrollReset: !resetScroll })
+        navigate(to, { replace, preventScrollReset: resetScroll === false })
     },
 
     // The current location, read reactively.
@@ -39,8 +39,10 @@ const CUSTOM = `configurePorts({
       return { pathname: location.pathname, searchStr: location.search }
     },
 
-    Link: ({ to, children, ...rest }) => (
-      <RouterLink to={to} {...rest}>{children}</RouterLink>
+    Link: ({ to, children, resetScroll, ...rest }) => (
+      <RouterLink to={to} preventScrollReset={resetScroll === false} {...rest}>
+        {children}
+      </RouterLink>
     ),
 
     Navigate: ({ to, replace }) => <RouterRedirect to={to} replace={replace} />,
@@ -144,8 +146,9 @@ function Routing() {
             required: true,
             description: (
               <>
-                Called as a hook. <C>resetScroll</C> is false when switching tabs, so
-                the reading position is kept — honour it if your router can.
+                Called as a hook. <C>resetScroll</C> is false when switching tabs, or
+                when a view opens, changes or closes over the page, so the reading
+                position is kept — honour it here and in <C>Link</C>.
               </>
             ),
           },

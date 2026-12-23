@@ -58,6 +58,8 @@ describe("ListCalendar creation", () => {
     expect(path).toBe("/public/cal_a/create")
     const defaultData = decodeQuery(query.replace("defaultData=", ""))
     expect(new Date(defaultData!.dueDate).getDate()).toBe(20)
+    // A page of its own: the router goes to its top.
+    expect(navigate.mock.calls[0][0].resetScroll).toBeUndefined()
   })
 
   it("writes the creation under the list when it opens in a dialog", () => {
@@ -71,6 +73,7 @@ describe("ListCalendar creation", () => {
     expect(to).toContain("/cal_a")
     expect(to).toContain("create")
     expect(to).not.toMatch(/create\/cal_a/)
+    expect(navigate.mock.calls[0][0].resetScroll).toBe(false)
   })
 })
 

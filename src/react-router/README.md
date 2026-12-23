@@ -40,7 +40,7 @@ createRoot(document.getElementById("root")!).render(
 | ----------------- | ---------------------------------------------------------- |
 | `useNavigate`     | `useNavigate`; `resetScroll: false` → `preventScrollReset` |
 | `useLocation`     | `useLocation` (`pathname`, `search`, parsed query)         |
-| `Link`            | `<Link>`                                                   |
+| `Link`            | `<Link>`; `resetScroll: false` → `preventScrollReset`      |
 | `Navigate`        | `<Navigate>`                                               |
 | `useIsNavigating` | `navigation.state !== "idle"` of a data router             |
 

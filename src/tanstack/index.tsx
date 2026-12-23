@@ -3,6 +3,7 @@ import {
   Navigate as TanstackNavigate,
   useLocation as useTanstackLocation,
   useNavigate as useTanstackNavigate,
+  useRouter,
   useRouterState,
 } from "@tanstack/react-router"
 import type { NavigationPortInterface } from "@/ports"
@@ -28,6 +29,24 @@ export const tanstackAdapter: NavigationPortInterface = {
     // their paths at runtime from the resource and action, so it is widened here.
     return ({ to, replace, resetScroll }) =>
       navigate({ to: to as never, replace, resetScroll })
+  },
+
+  // TanStack Router goes back to the top on the browser's Back too, unless its
+  // `scrollRestoration` is on: the position is put back once it has rendered.
+  useBack: () => {
+    const router = useRouter()
+    return () => {
+      const { scrollX, scrollY } = window
+      const index = router.history.location.state.__TSR_index
+      // Subscribed after the router's own scroll handling, so it runs after it.
+      const release = router.subscribe("onRendered", () => {
+        release()
+        // Not if something blocked the way back and another navigation came.
+        if (router.history.location.state.__TSR_index !== index - 1) return
+        window.scrollTo(scrollX, scrollY)
+      })
+      router.history.back()
+    }
   },
 
   useLocation: () => {

@@ -77,7 +77,7 @@ export function BoardCard({ row, board, columnIds }: BoardCardProps) {
     if (readLink.frame.placement !== "page") {
       rememberChildViewOpener(card, resource["@id"], id)
     }
-    navigate({ to: readLink.to })
+    navigate({ to: readLink.to, resetScroll: readLink.resetScroll })
   }
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
