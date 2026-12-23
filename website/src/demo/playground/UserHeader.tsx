@@ -109,7 +109,7 @@ function UserCard({ user }: { user: User }) {
 
       <div className="flex gap-2 md:shrink-0 [&>a]:flex-1 md:[&>a]:flex-none">
         <ResourceViewButton action={ActionList.update} data={user}>
-          <span className={cn(ACTION, "bg-primary text-primary-foreground hover:bg-primary/90")}>
+          <span className={cn(ACTION, "bg-primary text-primary-foreground hover:bg-primary/90 dark:bg-primary/45 dark:text-[color-mix(in_oklab,var(--primary)_25%,white)] dark:inset-ring dark:inset-ring-primary dark:hover:bg-primary/55")}>
             <Pencil className="size-4" />
             Edit user
           </span>

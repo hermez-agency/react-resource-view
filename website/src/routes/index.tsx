@@ -152,7 +152,7 @@ function Hero() {
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border pt-5">
               <a
                 href="#try"
-                className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                className="flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 dark:bg-primary/45 dark:text-[color-mix(in_oklab,var(--primary)_25%,white)] dark:inset-ring dark:inset-ring-primary dark:hover:bg-primary/55"
               >
                 <MousePointerClick className="size-4" />
                 Try it live
