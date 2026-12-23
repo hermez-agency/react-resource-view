@@ -244,7 +244,7 @@ function Cta({ block }: { block: BuilderBlock }) {
             {block.description}
           </p>
         )}
-        <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground shadow-sm">
+        <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground shadow-sm dark:bg-primary/45 dark:text-[color-mix(in_oklab,var(--primary)_25%,white)] dark:inset-ring dark:inset-ring-primary">
           {(block.action as string) || "Get started"}
           <ArrowRight className="size-4" />
         </span>
