@@ -538,8 +538,9 @@ the shadcn theme variables. Tailwind must scan the compiled files:
 ## Connecting a router
 
 The views navigate and build links, but the package knows no router. It asks
-for four primitives — a fifth, optional, [says when it is
-loading](#between-two-views) — and ships an adapter for each of the three common
+for four primitives — two more, optional, [say when it is
+loading](#between-two-views) and [go back without moving the
+page](#keeping-the-reading-position) — and ships an adapter for each of the three common
 routers. One import, one line:
 
 ```ts
@@ -571,7 +572,9 @@ configurePorts({
   navigation: {
     useNavigate: () => { /* ({ to, replace, resetScroll }) => void */ },
     useLocation: () => ({ pathname, searchStr }),
-    Link: ({ to, children, ...rest }) => <RouterLink to={to} {...rest}>{children}</RouterLink>,
+    Link: ({ to, children, resetScroll, ...rest }) => (
+      <RouterLink to={to} preventScrollReset={resetScroll === false} {...rest}>{children}</RouterLink>
+    ),
     Navigate: ({ to, replace }) => <RouterRedirect to={to} replace={replace} />,
   },
 })
@@ -583,6 +586,25 @@ API. Enough for a test or a story, not for production.
 Importing an adapter entry point is what pulls its router in — the core never
 references one, and `pnpm run size` fails the build if it ever does. An
 application on another router installs nothing extra.
+
+### Keeping the reading position
+
+A view opened in a dialog or a drawer leaves the page under it where it was
+scrolled: opening it, moving on to its edit form and closing it all ask the
+router not to go back to the top, with `resetScroll: false` — on `useNavigate`
+and on `Link`. A view on a page of its own arrives at the top.
+
+A custom adapter passes `resetScroll` on in both places, and keeps it off the
+`<a>`. Closing calls `window.history.back()`; a router that goes to the top on
+the browser's Back supplies `useBack` to put the position back, as the TanStack
+adapter does. A link of your own built with `useViewLink` takes the
+`resetScroll` it returns:
+
+```tsx
+const { to, resetScroll, onOpen } = useViewLink({ resource, action: "read", id })
+
+<Link to={to} resetScroll={resetScroll} onClick={onOpen}>Open</Link>
+```
 
 ### Between two views
 

@@ -185,6 +185,7 @@ function FeedEvent({ row, date, options, titleField, last }: FeedEventProps) {
             {canOpen ? (
               <Link
                 to={link.to}
+                resetScroll={link.resetScroll}
                 onClick={link.onOpen}
                 className="outline-none after:absolute after:inset-0 after:content-['']"
               >

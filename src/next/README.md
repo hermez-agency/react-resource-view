@@ -61,7 +61,7 @@ export default function Page() {
 | ------------- | ------------------------------------------------------------------------ |
 | `useNavigate` | `router.push` / `router.replace`; `resetScroll: false` → `scroll: false` |
 | `useLocation` | `usePathname` and `useSearchParams`                                      |
-| `Link`        | `next/link`                                                              |
+| `Link`        | `next/link`; `resetScroll: false` → `scroll={false}`                     |
 | `Navigate`    | `router.replace` / `router.push` in an effect                            |
 
 Next.js has no public "navigation pending" signal, so `useIsNavigating` is left

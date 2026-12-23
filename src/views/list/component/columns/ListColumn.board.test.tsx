@@ -193,6 +193,7 @@ describe("a click on a card", () => {
 
     expect(navigate).toHaveBeenCalledWith({
       to: "/drawer_board/drawer_board_tasks/list/drawer_board_tasks/read/1?variant=board",
+      resetScroll: false,
     })
   })
 
@@ -203,6 +204,7 @@ describe("a click on a card", () => {
 
     expect(navigate).toHaveBeenCalledWith({
       to: "/popup_board/popup_board_tasks/list/popup_board_tasks/read/2?variant=board",
+      resetScroll: false,
     })
   })
 
@@ -604,6 +606,7 @@ describe("the record opened from a card", () => {
     await waitFor(() =>
       expect(navigate).toHaveBeenCalledWith({
         to: "/open_popup_board/open_popup_board_tasks/list?variant=board",
+        resetScroll: false,
       })
     )
   })

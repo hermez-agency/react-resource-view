@@ -187,13 +187,12 @@ export function ListCalendar({ rows = [] }: ListComponentPropsInterface) {
   // and no id: there is no record to load.
   const openCreate = (date: Date) => {
     if (!canCreate) return
-    navigate({
-      to: buildLink({
-        resource: currentResourceContext.resource,
-        action: ActionList.create,
-        defaultData: { [dateKey]: date.toISOString() },
-      }).to,
+    const { to, resetScroll } = buildLink({
+      resource: currentResourceContext.resource,
+      action: ActionList.create,
+      defaultData: { [dateKey]: date.toISOString() },
     })
+    navigate({ to, resetScroll })
   }
 
   const rowsWithDate = useMemo(() => {

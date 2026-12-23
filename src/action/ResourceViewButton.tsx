@@ -14,6 +14,7 @@ import { useViewLink } from "@/open/childViewRoute"
 import { cn } from "@/ui/cn"
 import { removeWithUndo } from "@/hook/removeWithUndo"
 import { useNavigate } from "@/ports"
+import { useOverlay } from "@/action/overlayContext"
 import { generateLink } from "@/routes/routes"
 
 export interface ResourceButtonProps extends ViewResourceContextParams {
@@ -50,6 +51,7 @@ export default function ResourceViewButton({
 }: ResourceButtonProps) {
   const currentResourceContext = useCurrentViewResourceContext()
   const navigate = useNavigate()
+  const overlay = useOverlay()
   const currentAction = (action ??
     currentResourceContext.resourceAction) as ActionList
 
@@ -111,6 +113,8 @@ export default function ResourceViewButton({
             resourceAction: ActionList.list,
             scope: currentResource?.scope,
           }),
+          // Closing a frame: the page under it stays where it was.
+          resetScroll: overlay ? false : undefined,
         })
       }
     }
@@ -137,7 +141,7 @@ export default function ResourceViewButton({
 
   if (children) {
     return (
-      <Link to={link.to} onClick={link.onOpen}>
+      <Link to={link.to} resetScroll={link.resetScroll} onClick={link.onOpen}>
         {children}
       </Link>
     )
@@ -146,6 +150,7 @@ export default function ResourceViewButton({
   return (
     <Link
       to={link.to}
+      resetScroll={link.resetScroll}
       onClick={link.onOpen}
       data-action={currentAction}
       className={cn(

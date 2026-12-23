@@ -38,7 +38,7 @@ export const memoryNavigation: NavigationPortInterface = {
 
     return { pathname, searchStr: search ? "?" + search : "" }
   },
-  Link: ({ to, children, onClick, ...rest }) => (
+  Link: ({ to, children, onClick, resetScroll: _resetScroll, ...rest }) => (
     <a
       href={to}
       {...rest}

@@ -38,8 +38,8 @@ export const reactRouterAdapter: NavigationPortInterface = {
     }
   },
 
-  Link: ({ to, children, ...rest }) => (
-    <RouterLink to={to} {...rest}>
+  Link: ({ to, children, resetScroll, ...rest }) => (
+    <RouterLink to={to} preventScrollReset={resetScroll === false} {...rest}>
       {children}
     </RouterLink>
   ),

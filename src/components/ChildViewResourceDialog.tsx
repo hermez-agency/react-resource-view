@@ -2,7 +2,7 @@ import { FC, useEffect, useMemo, useRef, useState } from "react"
 import { Trans } from "react-mini-i18n"
 import { Edit } from "lucide-react"
 import { buttonVariants } from "@/ui/button"
-import { Link, useNavigate } from "@/ports"
+import { getPorts, Link, useNavigate } from "@/ports"
 import { generateLink } from "@/routes/routes"
 import { findResource } from "@/utils/findResource"
 import { describeMissingView, hasView } from "@/utils/missingView"
@@ -121,6 +121,7 @@ function ChildViewFrame({ childViewResource, frame }: ChildViewFrameProps) {
   const parentResource = useCurrentViewResourceContext()
   const route = useChildViewRoute()
   const navigate = useNavigate()
+  const back = getPorts().navigation.useBack?.()
 
   const childResource = findResource(childViewResource)!
   const childAction = (childViewResource.resourceAction ??
@@ -177,9 +178,10 @@ function ChildViewFrame({ childViewResource, frame }: ChildViewFrameProps) {
   const close = () => {
     forgetChildViewOpener()
     if (opener.pushed && typeof window !== "undefined") {
-      window.history.back()
+      if (back) back()
+      else window.history.back()
     } else {
-      navigate({ to: parentLink })
+      navigate({ to: parentLink, resetScroll: false })
     }
   }
 
@@ -227,7 +229,7 @@ function ChildViewFrame({ childViewResource, frame }: ChildViewFrameProps) {
           return
         }
         e.preventDefault()
-        navigate({ to: editLink, replace: true })
+        navigate({ to: editLink, replace: true, resetScroll: false })
       }}
     >
       <Edit />
