@@ -1,5 +1,5 @@
 {
-  "revision": "35287f4ad2403065c5b20828156f9602c21c27d7",
+  "revision": "1f24b66bd49fa17018902e7ee63b43559a27f376",
   "chosen": [
     "hermez",
     "hermez-sky",
@@ -18,7 +18,7 @@
     "button": "6355c16c32dd4400",
     "chat-composer": "150e0b23a2b861d1",
     "chat-conversation": "4c7016073c43612b",
-    "chat-markdown": "c2cc44bd6b9b1df6",
+    "chat-markdown": "b305221f4becde38",
     "chat-message": "a6ea1b4c8f188b4e",
     "chat-parts": "53c6d70b59f6d48d",
     "chat-types": "be5ae5d676664aa4",
@@ -179,7 +179,7 @@
       "hash": "22f74afe96e3286e"
     },
     "src/ui/chat-markdown.tsx": {
-      "hash": "60de8f4bc41f7a59"
+      "hash": "53d6ca33da7bc00a"
     },
     "src/ui/chat-message.tsx": {
       "hash": "d827acdd0ad1b23c"
