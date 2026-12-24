@@ -59,6 +59,7 @@ import { Route as DocsResourceViewSplitRouteImport } from './routes/docs/resourc
 import { Route as DocsResourceViewStarterRouteImport } from './routes/docs/resource-view/starter'
 import { Route as DocsResourceViewSubViewsRouteImport } from './routes/docs/resource-view/sub-views'
 import { Route as DocsResourceViewTableRouteImport } from './routes/docs/resource-view/table'
+import { Route as DocsResourceViewWorkflowRouteImport } from './routes/docs/resource-view/workflow'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -326,6 +327,12 @@ const DocsResourceViewTableRoute = DocsResourceViewTableRouteImport.update({
   path: '/resource-view/table',
   getParentRoute: () => DocsRoute,
 } as any)
+const DocsResourceViewWorkflowRoute =
+  DocsResourceViewWorkflowRouteImport.update({
+    id: '/resource-view/workflow',
+    path: '/resource-view/workflow',
+    getParentRoute: () => DocsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -376,6 +383,7 @@ export interface FileRoutesByFullPath {
   '/docs/resource-view/starter': typeof DocsResourceViewStarterRoute
   '/docs/resource-view/sub-views': typeof DocsResourceViewSubViewsRoute
   '/docs/resource-view/table': typeof DocsResourceViewTableRoute
+  '/docs/resource-view/workflow': typeof DocsResourceViewWorkflowRoute
   '/docs/form/': typeof DocsFormIndexRoute
   '/docs/resource-view/': typeof DocsResourceViewIndexRoute
 }
@@ -425,6 +433,7 @@ export interface FileRoutesByTo {
   '/docs/resource-view/starter': typeof DocsResourceViewStarterRoute
   '/docs/resource-view/sub-views': typeof DocsResourceViewSubViewsRoute
   '/docs/resource-view/table': typeof DocsResourceViewTableRoute
+  '/docs/resource-view/workflow': typeof DocsResourceViewWorkflowRoute
   '/docs/form': typeof DocsFormIndexRoute
   '/docs/resource-view': typeof DocsResourceViewIndexRoute
 }
@@ -478,6 +487,7 @@ export interface FileRoutesById {
   '/docs/resource-view/starter': typeof DocsResourceViewStarterRoute
   '/docs/resource-view/sub-views': typeof DocsResourceViewSubViewsRoute
   '/docs/resource-view/table': typeof DocsResourceViewTableRoute
+  '/docs/resource-view/workflow': typeof DocsResourceViewWorkflowRoute
   '/docs/form/': typeof DocsFormIndexRoute
   '/docs/resource-view/': typeof DocsResourceViewIndexRoute
 }
@@ -532,6 +542,7 @@ export interface FileRouteTypes {
     | '/docs/resource-view/starter'
     | '/docs/resource-view/sub-views'
     | '/docs/resource-view/table'
+    | '/docs/resource-view/workflow'
     | '/docs/form/'
     | '/docs/resource-view/'
   fileRoutesByTo: FileRoutesByTo
@@ -581,6 +592,7 @@ export interface FileRouteTypes {
     | '/docs/resource-view/starter'
     | '/docs/resource-view/sub-views'
     | '/docs/resource-view/table'
+    | '/docs/resource-view/workflow'
     | '/docs/form'
     | '/docs/resource-view'
   id:
@@ -633,6 +645,7 @@ export interface FileRouteTypes {
     | '/docs/resource-view/starter'
     | '/docs/resource-view/sub-views'
     | '/docs/resource-view/table'
+    | '/docs/resource-view/workflow'
     | '/docs/form/'
     | '/docs/resource-view/'
   fileRoutesById: FileRoutesById
@@ -996,6 +1009,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocsResourceViewTableRouteImport
       parentRoute: typeof DocsRoute
     }
+    '/docs/resource-view/workflow': {
+      id: '/docs/resource-view/workflow'
+      path: '/resource-view/workflow'
+      fullPath: '/docs/resource-view/workflow'
+      preLoaderRoute: typeof DocsResourceViewWorkflowRouteImport
+      parentRoute: typeof DocsRoute
+    }
   }
 }
 
@@ -1053,6 +1073,7 @@ interface DocsRouteChildren {
   DocsResourceViewStarterRoute: typeof DocsResourceViewStarterRoute
   DocsResourceViewSubViewsRoute: typeof DocsResourceViewSubViewsRoute
   DocsResourceViewTableRoute: typeof DocsResourceViewTableRoute
+  DocsResourceViewWorkflowRoute: typeof DocsResourceViewWorkflowRoute
   DocsFormIndexRoute: typeof DocsFormIndexRoute
   DocsResourceViewIndexRoute: typeof DocsResourceViewIndexRoute
 }
@@ -1099,6 +1120,7 @@ const DocsRouteChildren: DocsRouteChildren = {
   DocsResourceViewStarterRoute: DocsResourceViewStarterRoute,
   DocsResourceViewSubViewsRoute: DocsResourceViewSubViewsRoute,
   DocsResourceViewTableRoute: DocsResourceViewTableRoute,
+  DocsResourceViewWorkflowRoute: DocsResourceViewWorkflowRoute,
   DocsFormIndexRoute: DocsFormIndexRoute,
   DocsResourceViewIndexRoute: DocsResourceViewIndexRoute,
 }

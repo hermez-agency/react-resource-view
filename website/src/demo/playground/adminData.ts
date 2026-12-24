@@ -187,6 +187,7 @@ export const NEWSLETTERS_ID = "admin_newsletters"
 export const PRODUCTS_ID = "admin_products"
 export const ORDERS_ID = "admin_orders"
 export const TASKS_ID = "admin_tasks"
+export const WORKFLOWS_ID = "admin_workflows"
 export const ACTIVITY_ID = "admin_activity"
 export const CONVERSATIONS_ID = "admin_conversations"
 /** A single record, created by the reader: no fixture. */

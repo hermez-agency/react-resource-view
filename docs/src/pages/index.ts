@@ -12,6 +12,7 @@ import treeMapChartResource, {
   shopsResource,
   teamsResource,
 } from "./treeMapChart"
+import workflowResource, { flowsResource } from "./workflow"
 import actionsResource, { accordionArticlesResource } from "./actions"
 import settingsResource, { profileSettingsResource } from "./settings"
 import adminLayoutResource from "./adminLayout"
@@ -26,6 +27,7 @@ export const pages = [
   layoutsResource,
   savedViewsResource,
   treeMapChartResource,
+  workflowResource,
   actionsResource,
   realtimeResource,
   i18nResource,
@@ -47,6 +49,7 @@ export const resources = [
   liveTasksResource,
   shopsResource,
   ordersResource,
+  flowsResource,
 ]
 
 /**

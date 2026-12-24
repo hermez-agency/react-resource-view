@@ -59,7 +59,8 @@ ci-dessous) : ils ne se lancent pas avec les commandes ci-dessus.
   `layout.*` et `useLayout`), `menu/`, `provider/` (contextes React), `routes/`,
   `scope/`, `tanstack/` (adaptateur `@tanstack/react-router`, point d'entrée
   séparé), `ui/`, `utils/`, `views/` (une vue par action CRUD : `list`, `read`,
-  `update`, `remove`). `ResourceDefinition.ts` = ce qu'on écrit,
+  `update`, `remove`), et `views/workflow` : `workflowView()`, un item affiché en
+  graphe de nœuds, chargé à la demande. `ResourceDefinition.ts` = ce qu'on écrit,
   `ViewResource.ts` = ce que la lib construit.
 - `cli/` — commande `react-resource-view` (Node ESM pur, pas de build, pas de
   types DOM navigateur) : `init`, `create-view-variant`, `migrate` (codemod

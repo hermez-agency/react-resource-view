@@ -95,6 +95,17 @@ describe("the documentation site", () => {
     expect(await screen.findAllByText("Total revenue", {}, WAIT)).not.toHaveLength(0)
   }, 15000)
 
+  it("runs a workflow on its own page", async () => {
+    renderAt("/?view=docs/workflow/read")
+    expect(
+      await screen.findByRole("heading", { name: "Workflow" }, WAIT)
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole("button", { name: /Draft an answer/ }, WAIT)
+    ).toBeInTheDocument()
+    expect(screen.getByText("Running")).toBeInTheDocument()
+  }, 15000)
+
   it("renders the actions page from its URL", async () => {
     renderAt("/?view=docs/actions/read")
     expect(

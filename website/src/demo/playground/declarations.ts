@@ -9,6 +9,7 @@ import postsSource from "@/demo/playground/resources/posts.ts?raw"
 import productsSource from "@/demo/playground/resources/products.ts?raw"
 import settingsSource from "@/demo/playground/resources/settings.ts?raw"
 import tasksSource from "@/demo/playground/resources/tasks.ts?raw"
+import workflowsSource from "@/demo/playground/resources/workflows.ts?raw"
 import usersSource from "@/demo/playground/resources/users.ts?raw"
 import {
   ACTIVITY_ID,
@@ -23,6 +24,7 @@ import {
   SETTINGS_ID,
   TASKS_ID,
   USERS_ID,
+  WORKFLOWS_ID,
 } from "@/demo/playground/adminData"
 import type { LineRange } from "@/lib/highlight"
 
@@ -57,6 +59,7 @@ export const DECLARATIONS: Record<string, Declaration> = {
   [TASKS_ID]: declaration("tasks", tasksSource),
   [ACTIVITY_ID]: declaration("activity", activitySource),
   [CONVERSATIONS_ID]: declaration("conversations", conversationsSource),
+  [WORKFLOWS_ID]: declaration("workflows", workflowsSource),
   [SETTINGS_ID]: declaration("settings", settingsSource),
 }
 

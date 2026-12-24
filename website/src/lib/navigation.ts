@@ -323,6 +323,12 @@ export const VIEW_SECTION: DocSection = {
           icon: Newspaper,
         },
         {
+          href: "/docs/resource-view/workflow/",
+          title: "Workflow view",
+          summary: "One record as a graph of prompt, if and switch nodes.",
+          icon: Waypoints,
+        },
+        {
           href: "/docs/resource-view/custom-variant/",
           title: "Create your own layout",
           summary:
