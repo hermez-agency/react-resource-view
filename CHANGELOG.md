@@ -1,5 +1,62 @@
 # react-resource-view
 
+## 2.8.0
+
+### Minor Changes
+
+- a07bd52: Changed: every control is rounded by `--radius` (`rounded-lg`), instead of the pill shapes of buttons, inputs, selects, button groups and tabs
+
+  - A shadcn theme gets its own `--radius` on all of them; raise it to round them more. Checkboxes use `rounded-sm`.
+  - The optional `styles.css` takes Brand Assets' darker `--destructive` (`#b81f2f`) and `--warning` (`#a34a08`) in light theme.
+  - Destructive buttons and destructive or warning badges are tinted at 15% on hover.
+
+- e650e02: Fixed: an address naming an unknown resource, an unknown action or a malformed `%` shows "Page not found" inside the layout, menu included, instead of throwing and leaving a blank screen
+
+  - `notFoundFallback`, on a scope or on the configuration of `ResourceViewProvider`, replaces the message — the scope's first, like `forbiddenFallback`.
+  - What was asked and what is registered is still written to the console. A `ViewResourceContextProvider` written in your code with an unknown resource still throws.
+  - `parseLink` and `decodeIri` keep a segment they cannot decode as it is, instead of throwing `URI malformed`.
+
+- 9d9a5e5: Added: `workflowView()` shows one record as a graph of prompt, if and switch nodes, to be edited, instead of a plain form
+
+  - Set it as `views.read.components.view`, `views.update.components.view` (and `create`): it reads `nodes` and `edges` from the record (configurable) and saves them through the resource's repository.
+  - Zoom, pan, centring, undo and redo; a list of ordered steps, shown first on a phone.
+  - Isolated nodes, branches leading nowhere, loops and several starts are signalled without preventing saving.
+  - A node's optional `status` is displayed, never changed.
+  - It runs nothing. Its code is loaded when it is first drawn, and it adds no dependency.
+
+### Patch Changes
+
+- a07bd52: Fixed: separators, tabs, button groups and scrollbars are laid out by their orientation, instead of losing their lines and putting tab panels beside their list
+
+  - Their classes read `data-orientation`, the attribute Base UI writes: nothing to declare in the application's CSS.
+  - A disabled checkbox and its label are now greyed out.
+
+- acf7c1a: Fixed: opening, editing and closing a record in a dialog or a drawer leaves the list where it was scrolled, instead of jumping back to the top of the page
+
+  - A view opened on a page of its own still arrives at the top.
+  - A custom navigation adapter has one thing to pass on: `resetScroll`, now also
+    a prop of its `Link`. Destructure it there, so it does not end up on the `<a>`.
+  - A new optional `useBack` in the navigation port closes a frame without moving
+    the page. The TanStack Router adapter provides it.
+  - `useViewLink` and `useViewLinkBuilder` return `resetScroll`, to give your own
+    link or navigation.
+
+- e650e02: Fixed: the actions of a row go to the next line when they are wider than their item or their card, instead of covering the title in `layout.items()` and running past the edge in `layout.cards()` and `layout.gallery()`
+
+  - `ListResourceViewButton` takes `wrap` for a layout of your own that draws the buttons in a narrow frame. It is off by default: a table's column still takes the width of its buttons.
+
+- 0bd3b19: Changed: in dark mode, primary buttons and badges are tinted (translucent primary fill, solid primary border, light text), instead of a solid primary fill
+
+  - Light mode is unchanged.
+  - Destructive buttons also get a faint red border in dark mode.
+  - A className that recolors a primary button or badge of the library now needs its `dark:` counterpart to apply in dark mode.
+
+- e650e02: Fixed: the derived titles ("Create — Tasks"), the sidebar button, the breadcrumb, the navigation bar and the days of the calendar's month follow the language of the application, instead of staying in English
+
+  - New keys for your dictionary, which `missingKeys` reports: `Breadcrumb`, `Close`, `Create — {{name}}`, `Edit — {{name}}`, `Delete — {{name}}`, `Loading`, `Toggle sidebar`, and `Page not found` and `This address does not match any page.` for the new not found page.
+  - A derived title is translated in the page header, the breadcrumb, the dialogs, the command palette and the document's title. A dictionary that already holds the whole title ("Create — Tasks") keeps the last word.
+  - The days of the month come from `configurePorts({ dateLocale })`, like the rest of the calendar: the undocumented keys `monday` to `sunday` are no longer read.
+
 ## 2.7.0
 
 ### Minor Changes
