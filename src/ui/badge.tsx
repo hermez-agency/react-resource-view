@@ -4,11 +4,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/ui/cn"
 
-const badgeVariants = /* @__PURE__ */ cva(
-  "group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-transparent font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
+const badgeVariants = cva(
+  "group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden rounded-md border border-transparent font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
   {
     variants: {
       variant: {
+        // En sombre, même traitement que le bouton principal : voile dense, liseré plein, texte clair.
         default:
           "bg-primary text-primary-foreground dark:border-primary dark:bg-primary/45 dark:text-[color-mix(in_oklab,var(--primary)_25%,white)] [a]:hover:bg-primary/80 dark:[a]:hover:bg-primary/55",
         secondary:
@@ -20,10 +21,10 @@ const badgeVariants = /* @__PURE__ */ cva(
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
         success:
-          "border-transparent bg-success text-[color:var(--success-foreground,white)] [a&]:hover:bg-success/90",
-        info: "border-transparent bg-info text-[color:var(--info-foreground,white)] [a&]:hover:bg-info/90",
+          "border-transparent bg-success text-success-foreground [a&]:hover:bg-success/90",
+        info: "border-transparent bg-info text-info-foreground [a&]:hover:bg-info/90",
         glory:
-          "border-transparent bg-glory text-[color:var(--glory-foreground,white)] [a&]:hover:bg-glory/90",
+          "border-transparent bg-glory text-glory-foreground [a&]:hover:bg-glory/90",
         warning:
           "border-transparent bg-warning/10 text-warning [a&]:hover:bg-warning/15",
       },

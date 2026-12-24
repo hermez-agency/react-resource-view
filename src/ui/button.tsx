@@ -3,11 +3,13 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/ui/cn"
 
-const buttonVariants = /* @__PURE__ */ cva(
+const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
+        // En sombre, l'action principale est teintée, de la même famille que « destructive », mais plus dense
+        // (voile à 45 %, liseré plein, texte clair) pour rester la plus voyante de la rangée.
         default:
           "bg-primary text-primary-foreground hover:bg-primary/80 dark:border-primary dark:bg-primary/45 dark:text-[color-mix(in_oklab,var(--primary)_25%,white)] dark:hover:bg-primary/55",
         outline:
@@ -19,13 +21,6 @@ const buttonVariants = /* @__PURE__ */ cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:border-destructive/40 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
-        success:
-          "bg-success text-[color:var(--success-foreground,white)] shadow-2xs hover:bg-success/90 focus-visible:ring-success/20 dark:focus-visible:ring-success/40",
-        info: "bg-info text-[color:var(--info-foreground,white)] shadow-2xs hover:bg-info/90 focus-visible:ring-info/20 dark:focus-visible:ring-info/40",
-        glory:
-          "bg-glory text-[color:var(--glory-foreground,white)] shadow-2xs hover:bg-glory/90 focus-visible:ring-glory/20 dark:focus-visible:ring-glory/40",
-        warning:
-          "bg-warning text-white shadow-2xs hover:bg-warning/90 focus-visible:ring-warning/20 dark:focus-visible:ring-warning/40",
       },
       size: {
         default:

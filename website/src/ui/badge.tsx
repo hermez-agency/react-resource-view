@@ -9,6 +9,7 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
+        // En sombre, même traitement que le bouton principal : voile dense, liseré plein, texte clair.
         default:
           "bg-primary text-primary-foreground dark:border-primary dark:bg-primary/45 dark:text-[color-mix(in_oklab,var(--primary)_25%,white)] [a]:hover:bg-primary/80 dark:[a]:hover:bg-primary/55",
         secondary:
@@ -19,9 +20,11 @@ const badgeVariants = cva(
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
-        success: "border-transparent bg-success text-success-foreground [a&]:hover:bg-success/90",
+        success:
+          "border-transparent bg-success text-success-foreground [a&]:hover:bg-success/90",
         info: "border-transparent bg-info text-info-foreground [a&]:hover:bg-info/90",
-        glory: "border-transparent bg-glory text-glory-foreground [a&]:hover:bg-glory/90",
+        glory:
+          "border-transparent bg-glory text-glory-foreground [a&]:hover:bg-glory/90",
         warning:
           "border-transparent bg-warning/10 text-warning [a&]:hover:bg-warning/15",
       },

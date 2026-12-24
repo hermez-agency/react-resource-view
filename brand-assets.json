@@ -1,0 +1,100 @@
+{
+  "items": [
+    "hermez",
+    "hermez-sky",
+    "hermez-logo",
+    "hermez-sync",
+    "cn",
+    "alert-dialog",
+    "badge",
+    "button",
+    "button-group",
+    "card",
+    "checkbox",
+    "dialog",
+    "field",
+    "input",
+    "item",
+    "label",
+    "popover",
+    "scroll-area",
+    "select",
+    "separator",
+    "sonner",
+    "table",
+    "tabs"
+  ],
+  "style": "docs/src/hermez.css",
+  "paths": {
+    "public/hermez": "docs/public/hermez",
+    "src/ui/hermez-mark.tsx": "docs/src/identity/hermez-mark.tsx",
+    "src/styles/hermez-sky.css": "docs/src/hermez-sky.css"
+  },
+  "tokens": ["src/styles.css"],
+  "visuals": {
+    "project": "react-resource-view",
+    "files": [
+      "icon.svg",
+      "favicon-32.png",
+      "favicon-180.png",
+      "favicon-512.png",
+      "card.png"
+    ],
+    "to": "docs/public"
+  },
+  "format": "prettier --write",
+  "overrides": [
+    {
+      "file": "src/ui/alert-dialog.tsx",
+      "reason": "transitions CSS (data-starting-style / data-ending-style, motion-reduce) : `animate-in` demande tw-animate-css, que la bibliothèque n'exige pas, les fenêtres apparaîtraient d'un coup ; le `:has()` du registry (`group-has-*`, `has-[…]:`) fait recalculer les styles de toute la page à chaque ouverture de fenêtre (src/ui/stylesheet.test.ts)"
+    },
+    {
+      "file": "src/ui/button-group.tsx",
+      "reason": "le `:has()` du registry (`group-has-*`, `has-[…]:`) fait recalculer les styles de toute la page à chaque ouverture de fenêtre (src/ui/stylesheet.test.ts), et son `[data-slot]~[data-slot]` aussi ; Base UI pose data-orientation : `data-horizontal:` ne vise rien chez un intégrateur qui n'a pas la variante de hermez.css (stylesheet.test.ts)"
+    },
+    {
+      "file": "src/ui/checkbox.tsx",
+      "reason": "le `:has()` du registry (`group-has-*`, `has-[…]:`) fait recalculer les styles de toute la page à chaque ouverture de fenêtre (src/ui/stylesheet.test.ts)"
+    },
+    {
+      "file": "src/ui/dialog.tsx",
+      "reason": "transitions CSS (data-starting-style / data-ending-style, motion-reduce) : `animate-in` demande tw-animate-css, que la bibliothèque n'exige pas, les fenêtres apparaîtraient d'un coup ; le bouton « Close » du pied passe par `Trans` pour être traduit"
+    },
+    {
+      "file": "src/ui/field.tsx",
+      "reason": "le `:has()` du registry (`group-has-*`, `has-[…]:`) fait recalculer les styles de toute la page à chaque ouverture de fenêtre (src/ui/stylesheet.test.ts) ; Base UI pose data-orientation : `data-horizontal:` ne vise rien chez un intégrateur qui n'a pas la variante de hermez.css (stylesheet.test.ts)"
+    },
+    {
+      "file": "src/ui/item.tsx",
+      "reason": "le `:has()` du registry (`group-has-*`, `has-[…]:`) fait recalculer les styles de toute la page à chaque ouverture de fenêtre (src/ui/stylesheet.test.ts)"
+    },
+    {
+      "file": "src/ui/popover.tsx",
+      "reason": "transitions CSS (data-starting-style / data-ending-style, motion-reduce) : `animate-in` demande tw-animate-css, que la bibliothèque n'exige pas, les fenêtres apparaîtraient d'un coup"
+    },
+    {
+      "file": "src/ui/scroll-area.tsx",
+      "reason": "prop `contentStyle`, dont la barre de filtres a besoin ; Base UI pose data-orientation : `data-horizontal:` ne vise rien chez un intégrateur qui n'a pas la variante de hermez.css (stylesheet.test.ts)"
+    },
+    {
+      "file": "src/ui/select.tsx",
+      "reason": "transitions CSS (data-starting-style / data-ending-style, motion-reduce) : `animate-in` demande tw-animate-css, que la bibliothèque n'exige pas, les fenêtres apparaîtraient d'un coup ; barre de défilement fine sans hermez.css"
+    },
+    {
+      "file": "src/ui/separator.tsx",
+      "reason": "Base UI pose data-orientation : `data-horizontal:` ne vise rien chez un intégrateur qui n'a pas la variante de hermez.css (stylesheet.test.ts)"
+    },
+    {
+      "file": "src/ui/sonner.tsx",
+      "reason": "le registry force les notifications en sombre ; la bibliothèque suit le thème du système"
+    },
+    {
+      "file": "src/ui/table.tsx",
+      "reason": "barre de défilement fine chez un intégrateur qui n'importe ni hermez.css ni styles.css"
+    },
+    {
+      "file": "src/ui/tabs.tsx",
+      "reason": "Base UI pose data-orientation : `data-horizontal:` ne vise rien chez un intégrateur qui n'a pas la variante de hermez.css (stylesheet.test.ts) ; onglet inactif en `text-foreground/70`, plus lisible que /60"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "items": [
+    "hermez",
+    "hermez-sky",
+    "cn",
+    "badge",
+    "button",
+    "chat-types",
+    "chat-markdown",
+    "chat-parts",
+    "chat-message",
+    "chat-composer",
+    "chat-conversation"
+  ],
+  "format": "prettier --write"
+}

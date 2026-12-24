@@ -89,7 +89,8 @@
     "docs:dev": "vite --config docs/vite.config.ts",
     "docs:build": "vite build --config docs/vite.config.ts",
     "docs:preview": "vite preview --config docs/vite.config.ts",
-    "docs:sync-brand": "node scripts/sync-brand-assets.mjs"
+    "brand:sync": "node scripts/brand-sync.mjs sync && node scripts/brand-sync.mjs sync --cwd website",
+    "brand:check": "node scripts/brand-sync.mjs check && node scripts/brand-sync.mjs check --cwd website"
   },
   "peerDependencies": {
     "@tanstack/react-router": "^1.170.0",

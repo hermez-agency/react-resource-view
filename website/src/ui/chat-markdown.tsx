@@ -48,20 +48,29 @@ function ChatCodeBlock({
   return (
     <div
       data-slot="chat-code-block"
-      className={cn("my-3 overflow-hidden rounded-xl border border-border bg-muted/60", className)}
+      className={cn(
+        "my-3 overflow-hidden rounded-xl border border-border bg-muted/60",
+        className
+      )}
     >
       <div className="flex items-center justify-between border-b border-border py-1 pr-1 pl-3">
-        <span className="font-mono text-xs text-muted-foreground">{language || "texte"}</span>
+        <span className="font-mono text-xs text-muted-foreground">
+          {language || "texte"}
+        </span>
         <CopyButton text={code} />
       </div>
-      <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-sm leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/30">
+      <pre
+        tabIndex={0}
+        className="overflow-x-auto p-3 font-mono text-sm leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+      >
         <code>{code}</code>
       </pre>
     </div>
   )
 }
 
-const inlinePattern = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[[^\]\n]+\]\([^)\s]+\))|(\*[^*\n]+\*)|(_[^_\n]+_)/g
+const inlinePattern =
+  /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[[^\]\n]+\]\([^)\s]+\))|(\*[^*\n]+\*)|(_[^_\n]+_)/g
 
 function isSafeUrl(url: string) {
   return /^(https?:|mailto:|\/|#)/i.test(url)
@@ -80,7 +89,10 @@ function renderInline(text: string): React.ReactNode[] {
 
     if (match[1]) {
       nodes.push(
-        <code key={key} className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.9em]">
+        <code
+          key={key}
+          className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.9em]"
+        >
           {token.slice(1, -1)}
         </code>
       )
@@ -92,7 +104,13 @@ function renderInline(text: string): React.ReactNode[] {
       const url = token.slice(split + 2, -1)
       nodes.push(
         isSafeUrl(url) ? (
-          <a key={key} href={url} target="_blank" rel="noreferrer noopener" className="text-primary underline underline-offset-4 hover:no-underline">
+          <a
+            key={key}
+            href={url}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="text-primary underline underline-offset-4 hover:no-underline"
+          >
             {label}
           </a>
         ) : (
@@ -118,7 +136,13 @@ const ordered = /^\s*\d+[.)]\s+(.*)$/
  * Rend du Markdown (titres, listes, citations, code) en éléments React. Tolère
  * le texte tronqué d'un streaming : un bloc de code non fermé s'affiche tel quel.
  */
-function ChatMarkdown({ children, className }: { children: string; className?: string }) {
+function ChatMarkdown({
+  children,
+  className,
+}: {
+  children: string
+  className?: string
+}) {
   const lines = children.replace(/\r\n/g, "\n").split("\n")
   const blocks: React.ReactNode[] = []
   let i = 0
@@ -138,7 +162,9 @@ function ChatMarkdown({ children, className }: { children: string; className?: s
       i++
       while (i < lines.length && !fence.test(lines[i])) code.push(lines[i++])
       i++
-      blocks.push(<ChatCodeBlock key={key} code={code.join("\n")} language={open[1]} />)
+      blocks.push(
+        <ChatCodeBlock key={key} code={code.join("\n")} language={open[1]} />
+      )
       continue
     }
 
@@ -163,9 +189,13 @@ function ChatMarkdown({ children, className }: { children: string; className?: s
 
     if (line.startsWith(">")) {
       const quote: string[] = []
-      while (i < lines.length && lines[i].startsWith(">")) quote.push(lines[i++].replace(/^>\s?/, ""))
+      while (i < lines.length && lines[i].startsWith(">"))
+        quote.push(lines[i++].replace(/^>\s?/, ""))
       blocks.push(
-        <blockquote key={key} className="my-3 border-l-2 border-primary/40 pl-3 text-muted-foreground">
+        <blockquote
+          key={key}
+          className="my-3 border-l-2 border-primary/40 pl-3 text-muted-foreground"
+        >
           {renderInline(quote.join(" "))}
         </blockquote>
       )
@@ -176,10 +206,17 @@ function ChatMarkdown({ children, className }: { children: string; className?: s
     if (isOrdered || bullet.test(line)) {
       const pattern = isOrdered ? ordered : bullet
       const items: string[] = []
-      while (i < lines.length && pattern.test(lines[i])) items.push(lines[i++].match(pattern)![1])
+      while (i < lines.length && pattern.test(lines[i]))
+        items.push(lines[i++].match(pattern)![1])
       const List = isOrdered ? "ol" : "ul"
       blocks.push(
-        <List key={key} className={cn("my-3 space-y-1 pl-6", isOrdered ? "list-decimal" : "list-disc")}>
+        <List
+          key={key}
+          className={cn(
+            "my-3 space-y-1 pl-6",
+            isOrdered ? "list-decimal" : "list-disc"
+          )}
+        >
           {items.map((item, index) => (
             <li key={index}>{renderInline(item)}</li>
           ))}
@@ -208,7 +245,13 @@ function ChatMarkdown({ children, className }: { children: string; className?: s
   }
 
   return (
-    <div data-slot="chat-markdown" className={cn("text-sm break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0", className)}>
+    <div
+      data-slot="chat-markdown"
+      className={cn(
+        "text-sm break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+        className
+      )}
+    >
       {blocks}
     </div>
   )

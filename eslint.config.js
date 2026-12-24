@@ -50,6 +50,8 @@ export default [
       "website/**",
       "examples/**",
       ".claude/**",
+      // Copié tel quel de Brand Assets, qui le teste : voir brand-assets.json.
+      "scripts/brand-sync.mjs",
       "node_modules/**",
       "coverage/**",
     ],

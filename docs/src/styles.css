@@ -3,7 +3,7 @@
 /* The Hermez style from Brand Assets, for the site only: its variables sit
    outside any layer, so they win over the library's neutral defaults above,
    which the library keeps publishing as they are. Resync with
-   `pnpm run docs:sync-brand`. */
+   `pnpm run brand:sync`. */
 @import "./hermez.css";
 @import "./hermez-sky.css";
 

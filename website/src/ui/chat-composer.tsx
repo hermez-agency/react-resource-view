@@ -44,7 +44,8 @@ function ChatComposer({
 
   function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     // Entrée qui valide une composition (IME) n'envoie pas.
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing)
+      return
     event.preventDefault()
     send()
   }
@@ -77,11 +78,22 @@ function ChatComposer({
         Entrée pour envoyer, Maj+Entrée pour passer à la ligne.
       </span>
       {generating ? (
-        <Button type="button" size="icon" variant="secondary" onClick={onStop} aria-label="Arrêter la génération">
+        <Button
+          type="button"
+          size="icon"
+          variant="secondary"
+          onClick={onStop}
+          aria-label="Arrêter la génération"
+        >
           <Square className="fill-current" />
         </Button>
       ) : (
-        <Button type="submit" size="icon" disabled={empty || disabled} aria-label="Envoyer">
+        <Button
+          type="submit"
+          size="icon"
+          disabled={empty || disabled}
+          aria-label="Envoyer"
+        >
           <ArrowUp />
         </Button>
       )}

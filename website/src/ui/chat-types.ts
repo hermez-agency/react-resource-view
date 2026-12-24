@@ -1,9 +1,3 @@
-/*
- * Les types du kit de chat. Ils reprennent la forme des messages de TanStack AI
- * (`@tanstack/ai-react`, `useChat`) : un message a des `parts`, une part a un
- * `type`. Les composants ne dépendent pas du paquet, seulement de cette forme.
- */
-
 export type ToolCallState =
   | "awaiting-input"
   | "input-streaming"
@@ -51,7 +45,8 @@ export interface ChatMessageData {
 }
 
 /** L'état d'un appel d'outil, tel qu'on l'affiche. */
-export type ToolStatus = "pending" | "running" | "done" | "error" | "approval" | "denied"
+export type ToolStatus =
+  "pending" | "running" | "done" | "error" | "approval" | "denied"
 
 /** Déduit l'état affiché d'un appel d'outil de son état TanStack AI et de son résultat. */
 export function toolStatus(call: ToolCallPart, result?: ToolResultPart): ToolStatus {

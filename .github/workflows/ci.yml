@@ -12,6 +12,19 @@ jobs:
       # What an import costs a project: a regression fails here, not in a bundle.
       extra-command: pnpm run size
 
+  # The files taken from Brand Assets' registry are still the ones it installed,
+  # except those brand-assets.json declares apart, with why. Compared with the
+  # lock file: a newer registry is only announced.
+  brand-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/brand-sync.mjs check
+      - run: node scripts/brand-sync.mjs check --cwd website
+
   # The starter behind the "Open in StackBlitz" links is a standalone project
   # too, installed from npm the way a reader's StackBlitz tab installs it:
   # typecheck and build it against the latest published react-resource-view —
