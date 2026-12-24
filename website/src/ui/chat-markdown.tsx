@@ -127,14 +127,107 @@ function renderInline(text: string): React.ReactNode[] {
   return nodes
 }
 
+type Align = "left" | "center" | "right" | undefined
+
+const delimiterCell = /^:?-+:?$/
+
+/** Les cellules d'une ligne de tableau : coupées aux `|` non échappés, `\|` redevient `|`. */
+function splitRow(line: string) {
+  return line
+    .trim()
+    .replace(/^\||(?<!\\)\|$/g, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replace(/\\\|/g, "|"))
+}
+
+/**
+ * L'en-tête et les alignements d'un tableau qui commence à la ligne `i` : une
+ * ligne suivie de `|---|:--:|`, avec autant de cellules. Sinon, rien : un `|`
+ * dans une phrase, ou un tableau dont les tirets ne sont pas encore arrivés,
+ * reste du texte.
+ */
+function tableAt(lines: string[], i: number) {
+  const header = lines[i]
+  const delimiter = lines[i + 1]
+  if (!header.includes("|") || !delimiter?.includes("|")) return
+
+  const marks = splitRow(delimiter)
+  const head = splitRow(header)
+  if (
+    marks.length !== head.length ||
+    !marks.every((mark) => delimiterCell.test(mark))
+  )
+    return
+
+  const aligns = marks.map((mark): Align => {
+    if (mark.endsWith(":")) return mark.startsWith(":") ? "center" : "right"
+    return mark.startsWith(":") ? "left" : undefined
+  })
+  return { head, aligns }
+}
+
+/** Un tableau, dans un cadre qui défile seul quand il est plus large que le message. */
+function MarkdownTable({
+  head,
+  aligns,
+  rows,
+}: {
+  head: string[]
+  aligns: Align[]
+  rows: string[][]
+}) {
+  return (
+    <div
+      data-slot="chat-table"
+      role="group"
+      aria-label="Tableau"
+      tabIndex={0}
+      className="my-3 overflow-x-auto rounded-xl border border-border outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+    >
+      <table className="w-full border-collapse text-left">
+        <thead className="bg-muted/60">
+          <tr>
+            {head.map((cell, column) => (
+              <th
+                key={column}
+                scope="col"
+                style={{ textAlign: aligns[column] }}
+                className="px-3 py-2 font-medium whitespace-nowrap"
+              >
+                {renderInline(cell)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index} className="border-t border-border">
+              {head.map((_, column) => (
+                <td
+                  key={column}
+                  style={{ textAlign: aligns[column] }}
+                  className="px-3 py-2 align-top break-normal"
+                >
+                  {renderInline(row[column] ?? "")}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 const fence = /^```\s*([\w+#.-]*)\s*$/
 const heading = /^(#{1,6})\s+(.*)$/
 const bullet = /^\s*[-*+]\s+(.*)$/
 const ordered = /^\s*\d+[.)]\s+(.*)$/
 
 /**
- * Rend du Markdown (titres, listes, citations, code) en éléments React. Tolère
- * le texte tronqué d'un streaming : un bloc de code non fermé s'affiche tel quel.
+ * Rend du Markdown (titres, listes, citations, tableaux, code) en éléments React.
+ * Tolère le texte tronqué d'un streaming : un bloc de code non fermé s'affiche tel
+ * quel, un tableau se complète au fil des lignes.
  */
 function ChatMarkdown({
   children,
@@ -225,6 +318,23 @@ function ChatMarkdown({
       continue
     }
 
+    const table = tableAt(lines, i)
+    if (table) {
+      const rows: string[][] = []
+      i += 2
+      while (
+        i < lines.length &&
+        lines[i].includes("|") &&
+        !fence.test(lines[i]) &&
+        !heading.test(lines[i]) &&
+        !lines[i].startsWith(">")
+      ) {
+        rows.push(splitRow(lines[i++]))
+      }
+      blocks.push(<MarkdownTable key={key} {...table} rows={rows} />)
+      continue
+    }
+
     const paragraph: string[] = []
     while (
       i < lines.length &&
@@ -233,7 +343,8 @@ function ChatMarkdown({
       !heading.test(lines[i]) &&
       !lines[i].startsWith(">") &&
       !bullet.test(lines[i]) &&
-      !ordered.test(lines[i])
+      !ordered.test(lines[i]) &&
+      !tableAt(lines, i)
     ) {
       paragraph.push(lines[i++])
     }
