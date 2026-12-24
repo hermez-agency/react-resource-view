@@ -13,16 +13,36 @@ import {
 import { Badge } from "@/ui/badge"
 import { Button } from "@/ui/button"
 import { ChatMarkdown } from "@/ui/chat-markdown"
-import { toolStatus, type ThinkingPart, type TextPart, type ToolCallPart, type ToolResultPart, type ToolStatus } from "@/ui/chat-types"
+import {
+  toolStatus,
+  type ThinkingPart,
+  type TextPart,
+  type ToolCallPart,
+  type ToolResultPart,
+  type ToolStatus,
+} from "@/ui/chat-types"
 import { cn } from "@/ui/cn"
 
 /** Le curseur d'un texte en cours de génération. Fixe si l'on préfère moins d'animation. */
 function Caret() {
-  return <span aria-hidden className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 rounded-sm bg-primary motion-safe:animate-pulse" />
+  return (
+    <span
+      aria-hidden
+      className="ml-0.5 inline-block h-4 w-1.5 translate-y-0.5 rounded-sm bg-primary motion-safe:animate-pulse"
+    />
+  )
 }
 
 /** Une part de texte, rendue en Markdown ; le curseur clignote tant que le texte arrive. */
-function TextPartView({ part, streaming, className }: { part: TextPart; streaming?: boolean; className?: string }) {
+function TextPartView({
+  part,
+  streaming,
+  className,
+}: {
+  part: TextPart
+  streaming?: boolean
+  className?: string
+}) {
   return (
     <div data-slot="chat-text-part" className={className}>
       <ChatMarkdown>{part.content}</ChatMarkdown>
@@ -47,7 +67,13 @@ function ThinkingPartView({
   const id = React.useId()
 
   return (
-    <div data-slot="chat-thinking-part" className={cn("rounded-xl border border-border bg-muted/40 text-sm", className)}>
+    <div
+      data-slot="chat-thinking-part"
+      className={cn(
+        "rounded-xl border border-border bg-muted/40 text-sm",
+        className
+      )}
+    >
       <button
         type="button"
         aria-expanded={open}
@@ -55,12 +81,23 @@ function ThinkingPartView({
         onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
       >
-        <ChevronRight className={cn("size-4 shrink-0 motion-safe:transition-transform", open && "rotate-90")} aria-hidden />
+        <ChevronRight
+          className={cn(
+            "size-4 shrink-0 motion-safe:transition-transform",
+            open && "rotate-90"
+          )}
+          aria-hidden
+        />
         <Brain className="size-4 shrink-0" aria-hidden />
-        <span className="font-medium">{streaming ? "Réflexion en cours…" : "Réflexion"}</span>
+        <span className="font-medium">
+          {streaming ? "Réflexion en cours…" : "Réflexion"}
+        </span>
       </button>
       {open && (
-        <div id={id} className="border-t border-border px-3 py-2 whitespace-pre-wrap text-muted-foreground">
+        <div
+          id={id}
+          className="border-t border-border px-3 py-2 whitespace-pre-wrap text-muted-foreground"
+        >
           {part.content}
           {streaming && <Caret />}
         </div>
@@ -69,12 +106,27 @@ function ThinkingPartView({
   )
 }
 
-const statuses: Record<ToolStatus, { label: string; icon: React.ReactNode; variant: React.ComponentProps<typeof Badge>["variant"] }> = {
+const statuses: Record<
+  ToolStatus,
+  {
+    label: string
+    icon: React.ReactNode
+    variant: React.ComponentProps<typeof Badge>["variant"]
+  }
+> = {
   pending: { label: "En attente", icon: <CircleDashed />, variant: "secondary" },
-  running: { label: "En cours", icon: <Loader2 className="motion-safe:animate-spin" />, variant: "info" },
+  running: {
+    label: "En cours",
+    icon: <Loader2 className="motion-safe:animate-spin" />,
+    variant: "info",
+  },
   done: { label: "Terminé", icon: <CheckCircle2 />, variant: "success" },
   error: { label: "Erreur", icon: <XCircle />, variant: "destructive" },
-  approval: { label: "Validation requise", icon: <ShieldQuestion />, variant: "warning" },
+  approval: {
+    label: "Validation requise",
+    icon: <ShieldQuestion />,
+    variant: "warning",
+  },
   denied: { label: "Refusé", icon: <XCircle />, variant: "secondary" },
 }
 
@@ -113,7 +165,10 @@ function ToolApproval({
       role="group"
       aria-label={`Validation de l'outil ${toolName}`}
       data-slot="chat-tool-approval"
-      className={cn("flex flex-wrap items-center justify-between gap-3 border-t border-border bg-accent px-3 py-2", className)}
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-3 border-t border-border bg-accent px-3 py-2",
+        className
+      )}
     >
       <p className="text-sm">
         L'assistant demande à utiliser <code className="font-mono">{toolName}</code>.
@@ -148,7 +203,14 @@ function ToolCallPartView({
   const id = React.useId()
 
   return (
-    <div data-slot="chat-tool-call" data-status={status} className={cn("overflow-hidden rounded-xl border border-border bg-card text-sm", className)}>
+    <div
+      data-slot="chat-tool-call"
+      data-status={status}
+      className={cn(
+        "overflow-hidden rounded-xl border border-border bg-card text-sm",
+        className
+      )}
+    >
       <div className="flex items-center justify-between gap-3 px-3 py-2">
         <span className="flex min-w-0 items-center gap-2">
           <Wrench className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -167,7 +229,10 @@ function ToolCallPartView({
         </pre>
       )}
       {status === "approval" && part.approval && onApprove && (
-        <ToolApproval toolName={part.name} onRespond={(approved) => onApprove(part.approval!.id, approved)} />
+        <ToolApproval
+          toolName={part.name}
+          onRespond={(approved) => onApprove(part.approval!.id, approved)}
+        />
       )}
     </div>
   )
@@ -189,17 +254,26 @@ function ToolResultPartView({
     <div
       data-slot="chat-tool-result"
       data-state={part.state}
-      className={cn("overflow-hidden rounded-xl border bg-card text-sm", failed ? "border-destructive/40" : "border-border", className)}
+      className={cn(
+        "overflow-hidden rounded-xl border bg-card text-sm",
+        failed ? "border-destructive/40" : "border-border",
+        className
+      )}
     >
       <div className="flex items-center gap-2 px-3 py-2 text-muted-foreground">
         {failed ? (
           <XCircle className="size-4 shrink-0 text-destructive" aria-hidden />
         ) : part.state === "streaming" ? (
-          <Loader2 className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden />
+          <Loader2
+            className="size-4 shrink-0 motion-safe:animate-spin"
+            aria-hidden
+          />
         ) : (
           <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />
         )}
-        <span className="font-medium text-foreground">{failed ? "Échec du résultat" : "Résultat"}</span>
+        <span className="font-medium text-foreground">
+          {failed ? "Échec du résultat" : "Résultat"}
+        </span>
         {toolName && <code className="font-mono text-xs">{toolName}</code>}
       </div>
       <pre
@@ -207,7 +281,9 @@ function ToolResultPartView({
         aria-label={toolName ? `Résultat de ${toolName}` : "Résultat de l'outil"}
         className={cn(
           "max-h-64 overflow-auto border-t px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap outline-none focus-visible:ring-3 focus-visible:ring-ring/30",
-          failed ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-muted/40"
+          failed
+            ? "border-destructive/40 bg-destructive/10 text-destructive"
+            : "border-border bg-muted/40"
         )}
       >
         {failed ? part.error || part.content : pretty(part.content)}
@@ -217,4 +293,12 @@ function ToolResultPartView({
   )
 }
 
-export { Caret, TextPartView, ThinkingPartView, ToolApproval, ToolCallPartView, ToolResultPartView, ToolStatusBadge }
+export {
+  Caret,
+  TextPartView,
+  ThinkingPartView,
+  ToolApproval,
+  ToolCallPartView,
+  ToolResultPartView,
+  ToolStatusBadge,
+}

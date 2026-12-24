@@ -73,9 +73,10 @@ ci-dessous) : ils ne se lancent pas avec les commandes ci-dessus.
   installe `react-resource-view` depuis npm, pas depuis ce dépôt —
   `RRV_SOURCE=src|dist` le fait tourner sur le working tree à la place
   (`website/resourceViewSource.ts`). Les composants `website/src/ui/chat-*`
-  (et leurs `button`, `badge`, `cn`) viennent du registry Brand Assets
-  (`https://hermez.dev/brand-assets/r/`, items `chat-*`), recopiés tels quels :
-  on les remplace par une nouvelle version du registry, on ne les édite pas.
+  (et leurs `button`, `badge`, `cn`) viennent du registry Brand Assets, comme
+  `website/src/styles/hermez.css` et `hermez-sky.css` : ils sont listés dans
+  `website/brand-assets.json` et ne s'éditent pas (voir « Synchronisation avec
+  Brand Assets »).
 - `docs/` — pages de documentation de référence, importent la librairie
   directement depuis `src/` (pas depuis `dist/`) et sont testées par vitest
   avec le reste du paquet. Le site porte le style Hermez de Brand Assets
@@ -84,24 +85,36 @@ ci-dessous) : ils ne se lancent pas avec les commandes ci-dessus.
   `docs/public/hermez/` viennent du registry shadcn
   (`https://hermez.dev/brand-assets/r/`, items `hermez` et `hermez-logo`),
   les favicons, `icon.svg` et `card.png` de `docs/public/` de
-  `projects/react-resource-view/`. Pour suivre une nouvelle version de Brand
-  Assets : `pnpm run docs:sync-brand` (`scripts/sync-brand-assets.mjs`, qui
-  lance `shadcn add` dans un projet jetable et recopie le résultat), puis
-  relire le diff et ajouter avec `pnpm add -D` une police que le script
-  signale manquante (et, à la main, dans `website/package.json`). Ces
-  fichiers ne s'éditent pas à la main. Le style de Brand Assets porte aussi
+  `projects/react-resource-view/`. Ces fichiers ne s'éditent pas à la main
+  (voir « Synchronisation avec Brand Assets »). Le style de Brand Assets porte aussi
   l'apparence du gabarit d'administration (entrée active du menu, survol,
   barre du haut), en règles accrochées aux `data-slot` de `src/admin` et de
   `src/ui/sidebar.tsx` : renommer ou retirer un de ces repères casse ce style,
   et l'apparence du gabarit se change dans Brand Assets, pas ici. Le `src/styles.css` publié par la
   librairie n'est pas généré (ses variables restent dans `@layer base`, il
-  n'embarque aucune police) mais le même script remet la valeur de chacun de
-  ses tokens, clair et sombre, à celle de Brand Assets, sauf ceux de
-  `LIBRARY_OWN` (vide aujourd'hui), qui s'éditeraient à la main. Le site de doc le charge d'abord et `hermez.css`, hors
-  couche, le recouvre.
+  n'embarque aucune police) mais la synchronisation remet la valeur de chacun de
+  ses tokens, clair et sombre, à celle de Brand Assets. Le site de doc le charge
+  d'abord et `hermez.css`, hors couche, le recouvre.
 - `diagrams/` — source du diagramme d'architecture
   (`react-resource-view.architecture.json`) et images générées, publiées sur
   le site et dans le README.
+
+## Synchronisation avec Brand Assets
+
+Brand Assets (`hermez-agency/brand-assets`, registry `@hermez`) est la source
+unique du design system. Son outil, `scripts/brand-sync.mjs` (repris tel quel,
+on ne l'édite pas), écrit ce que listent `brand-assets.json` (bibliothèque et
+doc) et `website/brand-assets.json`.
+
+- `pnpm run brand:sync` reprend la dernière version ; relire le diff, puis
+  commiter aussi les `brand-assets.lock.json`.
+- `pnpm run brand:check` (job CI `brand-assets`) échoue si un fichier repris a
+  été modifié.
+- Un écart voulu se déclare dans `overrides`, avec sa raison. Le fichier est
+  alors au projet : `sync` ne le touche plus, les nouveautés du registry s'y
+  reportent à la main quand la CI les annonce.
+- Les composants propres au projet (`sidebar`, `drawer`, `tooltip`, `textarea`,
+  `collapsible`, `resizable`, `Loader`, `Text`…) restent hors de la liste.
 
 ## Syntaxe de déclaration (1.0) — la seule référence
 

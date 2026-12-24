@@ -8,7 +8,10 @@ import { cn } from "@/ui/cn"
 const STICK_THRESHOLD = 48
 
 function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
 }
 
 /**
@@ -33,7 +36,11 @@ function ChatConversation({
 
   const toBottom = React.useCallback((smooth: boolean) => {
     const element = scroller.current
-    if (element) element.scrollTo({ top: element.scrollHeight, behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" })
+    if (element)
+      element.scrollTo({
+        top: element.scrollHeight,
+        behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto",
+      })
   }, [])
 
   React.useEffect(() => {
@@ -49,7 +56,9 @@ function ChatConversation({
   function onScroll() {
     const element = scroller.current
     if (!element) return
-    const near = element.scrollHeight - element.scrollTop - element.clientHeight <= STICK_THRESHOLD
+    const near =
+      element.scrollHeight - element.scrollTop - element.clientHeight <=
+      STICK_THRESHOLD
     stuck.current = near
     setAtBottom(near)
   }
@@ -57,7 +66,10 @@ function ChatConversation({
   const hasMessages = React.Children.count(children) > 0
 
   return (
-    <div data-slot="chat-conversation" className={cn("relative flex min-h-0 flex-1 flex-col", className)}>
+    <div
+      data-slot="chat-conversation"
+      className={cn("relative flex min-h-0 flex-1 flex-col", className)}
+    >
       <div
         ref={scroller}
         role="log"
@@ -68,7 +80,10 @@ function ChatConversation({
         onScroll={onScroll}
         className="flex-1 overflow-y-auto outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
       >
-        <div ref={content} className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-6 px-4 py-6">
+        <div
+          ref={content}
+          className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-6 px-4 py-6"
+        >
           {hasMessages ? children : empty}
         </div>
       </div>

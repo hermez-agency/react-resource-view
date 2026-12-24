@@ -22,6 +22,7 @@
   "menuColor": "default-translucent",
   "menuAccent": "subtle",
   "registries": {
-    "@shadcn-map": "https://shadcn-map.vercel.app/r/{name}.json"
+    "@shadcn-map": "https://shadcn-map.vercel.app/r/{name}.json",
+    "@hermez": "https://hermez.dev/brand-assets/r/{name}.json"
   }
 }

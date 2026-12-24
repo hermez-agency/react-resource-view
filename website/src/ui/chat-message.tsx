@@ -1,7 +1,17 @@
 import * as React from "react"
 
-import { TextPartView, ThinkingPartView, ToolCallPartView, ToolResultPartView } from "@/ui/chat-parts"
-import type { ChatMessageData, ChatPart, ToolCallPart, ToolResultPart } from "@/ui/chat-types"
+import {
+  TextPartView,
+  ThinkingPartView,
+  ToolCallPartView,
+  ToolResultPartView,
+} from "@/ui/chat-parts"
+import type {
+  ChatMessageData,
+  ChatPart,
+  ToolCallPart,
+  ToolResultPart,
+} from "@/ui/chat-types"
 import { cn } from "@/ui/cn"
 
 /**
@@ -36,16 +46,38 @@ function ChatMessage({
     switch (part.type) {
       case "text":
         return isUser ? (
-          <p key={index} className="text-sm whitespace-pre-wrap break-words">{part.content}</p>
+          <p key={index} className="text-sm whitespace-pre-wrap break-words">
+            {part.content}
+          </p>
         ) : (
           <TextPartView key={index} part={part} streaming={live} />
         )
       case "thinking":
-        return <ThinkingPartView key={index} part={part} streaming={live} defaultOpen={live} />
+        return (
+          <ThinkingPartView
+            key={index}
+            part={part}
+            streaming={live}
+            defaultOpen={live}
+          />
+        )
       case "tool-call":
-        return <ToolCallPartView key={part.id} part={part} result={results.get(part.id)} onApprove={onApprove} />
+        return (
+          <ToolCallPartView
+            key={part.id}
+            part={part}
+            result={results.get(part.id)}
+            onApprove={onApprove}
+          />
+        )
       case "tool-result":
-        return <ToolResultPartView key={`${part.toolCallId}-result`} part={part} toolName={calls.get(part.toolCallId)?.name} />
+        return (
+          <ToolResultPartView
+            key={`${part.toolCallId}-result`}
+            part={part}
+            toolName={calls.get(part.toolCallId)?.name}
+          />
+        )
       default:
         return null
     }
@@ -56,12 +88,18 @@ function ChatMessage({
       data-slot="chat-message"
       data-role={message.role}
       aria-label={isUser ? "Vous" : "Assistant"}
-      className={cn("flex w-full", isUser ? "justify-end" : "justify-start", className)}
+      className={cn(
+        "flex w-full",
+        isUser ? "justify-end" : "justify-start",
+        className
+      )}
     >
       <div
         className={cn(
           "flex min-w-0 flex-col gap-3",
-          isUser ? "max-w-[85%] rounded-3xl rounded-br-lg bg-primary px-4 py-2.5 text-primary-foreground" : "w-full"
+          isUser
+            ? "max-w-[85%] rounded-3xl rounded-br-lg bg-primary px-4 py-2.5 text-primary-foreground"
+            : "w-full"
         )}
       >
         {content}
