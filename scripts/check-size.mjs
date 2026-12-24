@@ -33,6 +33,12 @@ const ENTRIES = [
     code: `import { layout } from "react-resource-view"; console.log(layout)`,
     limit: 27_000,
   },
+  // The view's code is fetched when it is drawn: declaring it costs next to nothing.
+  {
+    name: "workflowView",
+    code: `import { workflowView } from "react-resource-view"; console.log(workflowView)`,
+    limit: 6_000,
+  },
   {
     name: "configureApi",
     code: `import { configureApi } from "react-resource-view"; console.log(configureApi)`,

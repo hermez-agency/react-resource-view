@@ -8,6 +8,7 @@ import {
 import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import * as library from "react-resource-view"
 import { configureLibraries, PLAYGROUND_PATH } from "@/demo/setup"
 import { Route as PlaygroundRoute } from "@/routes/playground/index"
 
@@ -46,6 +47,13 @@ const PAGES: Array<[view: string, ready: string | RegExp]> = [
   ["admin/admin_orders/list", "CMD-2601"],
   ["admin/admin_tasks/list", "Reorder 250 g kraft bags"],
   ["admin/admin_conversations/list", "Refactoring a React hook"],
+  // Only on a library that has `workflowView`: the released one may not yet.
+  ...("workflowView" in library
+    ? ([
+        ["admin/admin_workflows/list", "Answer a customer"],
+        ["admin/admin_workflows/update/1", /Draft an answer/],
+      ] as Array<[string, RegExp | string]>)
+    : []),
   ["admin/admin_settings/list", "Settings"],
 ]
 

@@ -23,6 +23,7 @@ import {
   productsResource,
   tasksResource,
   usersResource,
+  workflowsResource,
 } from "@/demo/playground/resources"
 import { settingsResource } from "@/demo/playground/resources/settings"
 
@@ -48,7 +49,7 @@ function BuilderLink() {
 }
 
 /**
- * The back office of the playground: one area, twelve resources, one menu.
+ * The back office of the playground: one area, thirteen resources, one menu.
  *
  * This is the whole administration. There is no screen written by hand
  * anywhere: the lists and their layouts, the filter bars, the forms and the
@@ -77,6 +78,7 @@ export const adminScope: ScopeInterface = {
     tasksResource,
     activityResource,
     conversationsResource,
+    ...(workflowsResource ? [workflowsResource] : []),
     settingsResource,
   ],
   decoratorComponent: createAdminLayout({
@@ -135,6 +137,8 @@ export const adminScope: ScopeInterface = {
     activityResource,
     // Records side by side: layout.tiles() with a chat in each panel.
     conversationsResource,
+    // One record as a graph: workflowView().
+    ...(workflowsResource ? [workflowsResource] : []),
     {
       name: "Blog",
       icon: Newspaper,
