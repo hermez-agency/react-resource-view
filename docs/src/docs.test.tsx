@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { readdirSync, readFileSync } from "node:fs"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ActionList } from "react-data-form"
 import { configurePorts, parseLink, ResourceViewProvider } from "react-resource-view"
 import { DocLayout } from "./DocLayout"
 import { overviewResource, resources } from "./pages"
+import { workflowFrench } from "./pages/workflowFrench"
+import { messages } from "@/i18n/messages"
 
 /**
  * The site is built with the library it documents, so it is worth checking it
@@ -100,11 +103,52 @@ describe("the documentation site", () => {
     expect(
       await screen.findByRole("heading", { name: "Workflow" }, WAIT)
     ).toBeInTheDocument()
-    expect(
-      await screen.findByRole("button", { name: /Draft an answer/ }, WAIT)
-    ).toBeInTheDocument()
+    // An execution to read, then the same workflow to edit.
+    await waitFor(
+      () =>
+        expect(
+          screen.getAllByRole("button", { name: /Draft an answer/ })
+        ).toHaveLength(2),
+      WAIT
+    )
     expect(screen.getByText("Running")).toBeInTheDocument()
+    const [read, edited] = screen.getAllByRole("button", { name: /Draft an answer/ })
+    expect(read.querySelector("svg.lucide-pen-line")).not.toBeNull()
+    expect(screen.getByText("12 s")).toBeInTheDocument()
+
+    fireEvent.click(read)
+    expect(
+      screen.getByRole("dialog", { name: "Draft an answer" })
+    ).toBeInTheDocument()
+    fireEvent.click(edited)
+    const drawer = screen.getByRole("complementary", { name: "Draft an answer" })
+    expect(within(drawer).getByRole("button", { name: "Editor" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    )
+    fireEvent.click(within(drawer).getByRole("button", { name: "Next" }))
+    expect(
+      screen.getByRole("complementary", { name: "Does it answer the question?" })
+    ).toBeInTheDocument()
   }, 15000)
+
+  it("gives every word of the workflow view in French", () => {
+    const folder = "src/views/workflow"
+    const words = readdirSync(folder)
+      .filter((file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file))
+      .flatMap((file) => {
+        const source = readFileSync(`${folder}/${file}`, "utf8")
+
+        return [
+          ...source.matchAll(/translate\(\s*"([^"]+)"/g),
+          ...source.matchAll(/translate\(\w+ === "\w+" \? "([^"]+)"/g),
+          ...source.matchAll(/<Trans>([^<]+)<\/Trans>/g),
+        ].map(([, word]) => word)
+      })
+    expect(words.length).toBeGreaterThan(30)
+    expect(words.filter((word) => !workflowFrench[word])).toEqual([])
+    expect(Object.keys(workflowFrench).filter((word) => !messages[word])).toEqual([])
+  })
 
   it("renders the actions page from its URL", async () => {
     renderAt("/?view=docs/actions/read")

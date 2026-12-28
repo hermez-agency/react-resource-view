@@ -4,6 +4,7 @@ import {
   connect,
   diagnose,
   Graph,
+  nodeData,
   orderNodes,
   readGraph,
   readStatuses,
@@ -79,6 +80,47 @@ describe("reading and writing the item", () => {
     expect(c.y).toBeGreaterThan(b.y)
     expect(d.y).toBe(c.y)
     expect(d.x).toBeGreaterThan(c.x)
+    // The two branches on either side of the if, which is under the prompt.
+    expect(b.x).toBe(a.x)
+    expect(c.x + d.x).toBe(2 * b.x)
+  })
+
+  it("covers no node with another, a loop included", () => {
+    const outputs = ["x", "y", "z"].map((id) => ({ id, label: id }))
+    const graph = graphOf(
+      [
+        node("s", "switch", { outputs }),
+        ...["a", "b", "c", "d", "e"].map((id) => node(id)),
+      ],
+      [
+        edge("s", "a", "x"),
+        edge("s", "b", "y"),
+        edge("s", "c", "z"),
+        edge("s", "d", "default"),
+        edge("a", "e"),
+        edge("d", "e"),
+        edge("e", "s"),
+      ]
+    )
+    const rows = Object.groupBy(graph.nodes, (n) => String(n.position.y))
+    for (const row of Object.values(rows)) {
+      const [...sorted] = row!.map((n) => n.position.x).sort((a, b) => a - b)
+      sorted.slice(1).forEach((x, i) => expect(x - sorted[i]).toBeGreaterThan(240))
+    }
+    expect(Math.min(...graph.nodes.map((n) => n.position.x))).toBe(0)
+  })
+
+  it("hands the application a node with all its fields, under the item's names", () => {
+    const [draft, check] = readGraph(item, mapping).nodes
+    expect(nodeData({ ...draft, text: "Hi" }, mapping, "done")).toMatchObject({
+      id: "a",
+      type: "prompt",
+      kind: "prompt",
+      body: "Hi",
+      model: "x",
+      status: "done",
+    })
+    expect(nodeData(check, mapping)).not.toHaveProperty("status")
   })
 })
 

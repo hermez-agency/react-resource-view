@@ -1,4 +1,4 @@
-import { useId } from "react"
+import { FC, useId } from "react"
 import { Plus, Trash2, X } from "lucide-react"
 import { translate, Trans } from "react-mini-i18n"
 import { Button } from "@/ui/button"
@@ -18,9 +18,11 @@ import {
   Graph,
   GraphNode,
   outputsOf,
+  WorkflowNodeData,
   WorkflowNodeType,
 } from "@/views/workflow/workflowGraph"
 import { NODE_TYPES, nodeSummary, outputLabel } from "@/views/workflow/nodeText"
+import type { WorkflowExtraNodeFieldsProps } from "@/views/workflow/workflowView"
 
 const NONE = "none"
 const NEW = "new:"
@@ -40,15 +42,20 @@ interface Props {
   graph: Graph
   readOnly: boolean
   actions: WorkflowNodeActions
+  /** The application's fields, and the node it reads them from. */
+  extraFields?: FC<WorkflowExtraNodeFieldsProps>
+  data: WorkflowNodeData
 }
 
-/** The fields of one node — in the side panel, and under its step in the list. */
+/** The fields of one node — in its detail, and under its step in the list. */
 export function WorkflowNodeFields({
   node,
   ordered,
   graph,
   readOnly,
   actions,
+  extraFields: ExtraFields,
+  data,
 }: Props) {
   const id = useId()
   const textLabel =
@@ -104,6 +111,16 @@ export function WorkflowNodeFields({
           }
         />
       </div>
+
+      {ExtraFields && (
+        <ExtraFields
+          node={data}
+          readOnly={readOnly}
+          onChange={(patch) =>
+            actions.update(node.id, { raw: { ...node.raw, ...patch } })
+          }
+        />
+      )}
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-sm font-medium">

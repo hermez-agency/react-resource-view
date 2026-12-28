@@ -252,7 +252,7 @@ export const messages: Readonly<Record<string, string>> = {
   "This workflow has no node.": "This workflow has no node.",
   "Add a first node to start the workflow.":
     "Add a first node to start the workflow.",
-  Node: "Node",
-  "Select a node to see it.": "Select a node to see it.",
+  "Previous node": "Previous node",
+  "Next node": "Next node",
   "Points to check: {{count}}": "Points to check: {{count}}",
 }

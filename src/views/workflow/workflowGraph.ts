@@ -42,6 +42,15 @@ export interface WorkflowEdge {
   output?: string
 }
 
+/**
+ * A node handed to the application: every field the item holds for it, under the
+ * names it has there and with the changes not saved yet.
+ */
+export type WorkflowNodeData = Record<string, unknown> & {
+  id: string
+  type: WorkflowNodeType
+}
+
 /** The names under which a node is stored, when the API spells them its way. */
 export type WorkflowNodeFields = Partial<
   Record<
@@ -81,8 +90,9 @@ export interface Graph {
 export const NEXT_OUTPUT = "next"
 export const DEFAULT_OUTPUT = "default"
 
+/** The height a node is counted for until it is drawn, then measured. */
 export const NODE_HEIGHT = 112
-const NODE_MIN_WIDTH = 232
+const NODE_MIN_WIDTH = 240
 const OUTPUT_WIDTH = 76
 const COLUMN_GAP = 40
 const ROW_GAP = 72
@@ -102,13 +112,17 @@ export function nodeWidth(node: Pick<GraphNode, "type" | "outputs">): number {
 }
 
 /** Where a link leaves a node: along its bottom edge, one slot per output. */
-export function outputAnchor(node: GraphNode, output: string): WorkflowPosition {
+export function outputAnchor(
+  node: GraphNode,
+  output: string,
+  height = NODE_HEIGHT
+): WorkflowPosition {
   const outputs = outputsOf(node)
   const index = Math.max(outputs.indexOf(output), 0)
 
   return {
     x: node.position.x + (nodeWidth(node) * (index + 0.5)) / outputs.length,
-    y: node.position.y + NODE_HEIGHT,
+    y: node.position.y + height,
   }
 }
 
@@ -239,6 +253,36 @@ export function readStatuses(
   )
 }
 
+/** A node as the item holds it: what the view does not know is kept. */
+function writeNode(
+  node: GraphNode,
+  mapping: WorkflowMapping,
+  status?: WorkflowNodeStatus
+): Record<string, unknown> {
+  const nodeFields = { ...NODE_FIELDS, ...mapping.nodeFields }
+  const written: Record<string, unknown> = {
+    ...node.raw,
+    [nodeFields.id]: node.id,
+    [nodeFields.type]: node.type,
+    [nodeFields.text]: node.text,
+    [nodeFields.position]: node.position,
+  }
+  if (node.type === "prompt") written[nodeFields.title] = node.title ?? ""
+  if (node.type === "switch") written[nodeFields.outputs] = node.outputs ?? []
+  if (status) written[nodeFields.status] = status
+
+  return written
+}
+
+/** The node the application's own components are given. */
+export function nodeData(
+  node: GraphNode,
+  mapping: WorkflowMapping = {},
+  status?: WorkflowNodeStatus
+): WorkflowNodeData {
+  return { ...writeNode(node, mapping, status), id: node.id, type: node.type }
+}
+
 /**
  * The two fields of the item, ready to be saved: what each node and link held
  * that the view does not know is kept, the statuses included.
@@ -248,24 +292,12 @@ export function writeGraph(
   mapping: WorkflowMapping = {},
   statuses: Record<string, WorkflowNodeStatus> = {}
 ): Record<string, unknown> {
-  const nodeFields = { ...NODE_FIELDS, ...mapping.nodeFields }
   const edgeFields = { ...EDGE_FIELDS, ...mapping.edgeFields }
 
   return {
-    [mapping.nodesField ?? "nodes"]: graph.nodes.map((node) => {
-      const written: Record<string, unknown> = {
-        ...node.raw,
-        [nodeFields.id]: node.id,
-        [nodeFields.type]: node.type,
-        [nodeFields.text]: node.text,
-        [nodeFields.position]: node.position,
-      }
-      if (node.type === "prompt") written[nodeFields.title] = node.title ?? ""
-      if (node.type === "switch") written[nodeFields.outputs] = node.outputs ?? []
-      if (statuses[node.id]) written[nodeFields.status] = statuses[node.id]
-
-      return written
-    }),
+    [mapping.nodesField ?? "nodes"]: graph.nodes.map((node) =>
+      writeNode(node, mapping, statuses[node.id])
+    ),
     [mapping.edgesField ?? "edges"]: graph.edges.map((edge) => ({
       ...edge.raw,
       [edgeFields.id]: edge.id,
@@ -493,30 +525,77 @@ export function orderNodes(graph: Graph): GraphNode[] {
   return finished.reverse()
 }
 
-/** Positions from top to bottom, one row per step away from a start. */
+/**
+ * Positions from top to bottom, one row per step away from a start, each node
+ * under the outputs leading to it as far as its neighbours leave it room.
+ */
 export function layoutPositions(graph: Graph): Record<string, WorkflowPosition> {
   const ordered = orderNodes(graph)
   const rank = new Map(ordered.map((node, index) => [node.id, index]))
   const depth = new Map<string, number>()
+  const placed = new Map<string, GraphNode>()
+  /** The links coming from above: those of a loop going back up are left out. */
+  const arriving = (node: GraphNode) =>
+    graph.edges.filter(
+      (edge) =>
+        edge.target === node.id && rank.get(edge.source)! < rank.get(node.id)!
+    )
+  const rows: GraphNode[][] = []
   for (const node of ordered) {
-    const parents = graph.edges
-      .filter(
-        (edge) =>
-          edge.target === node.id && rank.get(edge.source)! < rank.get(node.id)!
-      )
-      .map((edge) => (depth.get(edge.source) ?? 0) + 1)
-    depth.set(node.id, Math.max(0, ...parents))
+    const row = Math.max(
+      0,
+      ...arriving(node).map((edge) => (depth.get(edge.source) ?? 0) + 1)
+    )
+    depth.set(node.id, row)
+    ;(rows[row] ??= []).push(node)
   }
 
-  const rowEnd: number[] = []
+  rows.forEach((row, index) => {
+    const wished = row
+      .map((node) => {
+        const above = arriving(node).map(
+          (edge) => outputAnchor(placed.get(edge.source)!, edge.output).x
+        )
+        const middle = above.reduce((sum, x) => sum + x, 0) / (above.length || 1)
+
+        return { node, x: middle - nodeWidth(node) / 2 }
+      })
+      .sort((a, b) => a.x - b.x)
+
+    // Neighbours too close to one another are set side by side, around the
+    // middle of where they wished to be.
+    const groups: { nodes: GraphNode[]; x: number; width: number }[] = []
+    for (const { node, x } of wished) {
+      let group = { nodes: [node], x, width: nodeWidth(node) }
+      for (let left = groups.at(-1); left; left = groups.at(-1)) {
+        const room = left.width + COLUMN_GAP
+        if (left.x + room <= group.x) break
+        groups.pop()
+        const [many, few] = [left.nodes.length, group.nodes.length]
+        group = {
+          nodes: [...left.nodes, ...group.nodes],
+          x: (left.x * many + (group.x - room) * few) / (many + few),
+          width: room + group.width,
+        }
+      }
+      groups.push(group)
+    }
+    for (const group of groups) {
+      let { x } = group
+      for (const node of group.nodes) {
+        const y = index * (NODE_HEIGHT + ROW_GAP)
+        placed.set(node.id, { ...node, position: { x: Math.round(x), y } })
+        x += nodeWidth(node) + COLUMN_GAP
+      }
+    }
+  })
+
+  const start = Math.min(...[...placed.values()].map((node) => node.position.x))
 
   return Object.fromEntries(
-    ordered.map((node) => {
-      const row = depth.get(node.id)!
-      const x = rowEnd[row] ?? 0
-      rowEnd[row] = x + nodeWidth(node) + COLUMN_GAP
-
-      return [node.id, { x, y: row * (NODE_HEIGHT + ROW_GAP) }]
-    })
+    [...placed.values()].map(({ id, position }) => [
+      id,
+      { x: position.x - start, y: position.y },
+    ])
   )
 }

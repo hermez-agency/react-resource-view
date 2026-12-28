@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react"
 import { translate } from "react-mini-i18n"
 import { cn } from "@/ui/cn"
@@ -11,26 +12,27 @@ import {
 } from "@/views/workflow/workflowGraph"
 import {
   NODE_TYPES,
+  NodeBadge,
+  NodeFooter,
+  NodeLook,
   nodeProblems,
   nodeSummary,
   outputLabel,
+  NODE_BORDER,
   STATUS_BORDERS,
   StatusLabel,
 } from "@/views/workflow/nodeText"
-import {
-  WorkflowNodeActions,
-  WorkflowNodeFields,
-} from "@/views/workflow/WorkflowNodeFields"
 
 interface Props {
   graph: Graph
   ordered: GraphNode[]
   problems: GraphProblems
   statuses: Record<string, WorkflowNodeStatus>
+  looks: Record<string, NodeLook>
   selected?: string
-  readOnly: boolean
   onSelect: (id?: string) => void
-  actions: WorkflowNodeActions
+  /** The fields of the selected step, drawn under it. */
+  fields: ReactNode
 }
 
 /**
@@ -42,16 +44,15 @@ export function WorkflowSteps({
   ordered,
   problems,
   statuses,
+  looks,
   selected,
-  readOnly,
   onSelect,
-  actions,
+  fields,
 }: Props) {
   return (
     <ol aria-label={translate("Steps")} className="flex flex-col gap-2">
       {ordered.map((node, index) => {
         const open = node.id === selected
-        const { icon: Icon, label } = NODE_TYPES[node.type]
         const status = statuses[node.id]
         const warnings = nodeProblems(node, problems)
 
@@ -59,30 +60,28 @@ export function WorkflowSteps({
           <li
             key={node.id}
             className={cn(
-              "rounded-lg border bg-card text-card-foreground",
+              "rounded-xl bg-card text-card-foreground",
+              NODE_BORDER,
               status && STATUS_BORDERS[status],
-              open && "border-ring"
+              open && "border-solid border-ring [&>:not([data-outputs])]:opacity-100"
             )}
           >
             <button
               type="button"
               aria-expanded={open}
               onClick={() => onSelect(open ? undefined : node.id)}
-              className="flex w-full items-start gap-3 rounded-lg p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="flex w-full items-start gap-3 rounded-xl p-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
             >
-              <span className="w-6 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
-                {index + 1}.
-              </span>
+              <NodeBadge type={node.type} look={looks[node.id]} />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                    <Icon className="size-3.5" />
-                    {label()}
+                <span className="line-clamp-2 text-sm font-semibold break-words">
+                  {nodeSummary(node)}
+                </span>
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span>
+                    {index + 1}. {NODE_TYPES[node.type].label()}
                   </span>
                   {status && <StatusLabel status={status} />}
-                </span>
-                <span className="truncate text-sm font-medium">
-                  {nodeSummary(node)}
                 </span>
                 <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                   {outputsOf(node).map((output) => {
@@ -113,17 +112,8 @@ export function WorkflowSteps({
                 <ChevronRight className="size-4 shrink-0" />
               )}
             </button>
-            {open && (
-              <div className="border-t p-3">
-                <WorkflowNodeFields
-                  node={node}
-                  ordered={ordered}
-                  graph={graph}
-                  readOnly={readOnly}
-                  actions={actions}
-                />
-              </div>
-            )}
+            <NodeFooter look={looks[node.id]} className="border-t px-3 py-2" />
+            {open && <div className="border-t p-3">{fields}</div>}
           </li>
         )
       })}
