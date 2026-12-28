@@ -10,6 +10,7 @@ import { permissionResource } from "@/utils/permissionResource"
 import { getCollectionItems } from "@/api/collection"
 import getIdFromObject from "@/internal/id/getIdFromObject"
 import { isExternalHref } from "@/internal/url/externalLink"
+import { leaveSafely } from "@/navigation/leaveGuard"
 import { Dialog, DialogContent, DialogTitle } from "@/ui/dialog"
 import { cn } from "@/ui/cn"
 import type { ViewResource } from "@/ViewResource"
@@ -263,7 +264,7 @@ export function AdminCommandPalette({
   const go = (entry: PaletteEntry) => {
     close()
     if (isExternalHref(entry.href)) window.location.assign(entry.href)
-    else void navigate({ to: entry.href })
+    else leaveSafely(() => void navigate({ to: entry.href }))
   }
 
   const onKeyDown = (event: React.KeyboardEvent) => {

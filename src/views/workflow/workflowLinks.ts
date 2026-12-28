@@ -80,6 +80,8 @@ const ARRIVE = 20
 /** The space kept between a link and the nodes it goes around. */
 const CLEARANCE = 20
 const LANE = 8
+/** How much further a link goes around rather than cut another. */
+const CUT_COST = 200
 const RADIUS = 10
 
 const clamp = (value: number, min: number, max: number) =>
@@ -105,6 +107,28 @@ function crossings(points: WorkflowPosition[], boxes: Box[]): number {
   return count
 }
 
+/** How many times two lines, drawn along the axes, cut one another. */
+function cuts(a: WorkflowPosition[], b: WorkflowPosition[]): number {
+  const within = (value: number, one: number, other: number) =>
+    value > Math.min(one, other) && value < Math.max(one, other)
+  let count = 0
+  for (let i = 1; i < a.length; i++) {
+    for (let j = 1; j < b.length; j++) {
+      const [flat, upright] =
+        a[i - 1].y === a[i].y
+          ? [a.slice(i - 1, i + 1), b.slice(j - 1, j + 1)]
+          : [b.slice(j - 1, j + 1), a.slice(i - 1, i + 1)]
+      if (
+        within(upright[0].x, flat[0].x, flat[1].x) &&
+        within(flat[0].y, upright[0].y, upright[1].y)
+      )
+        count++
+    }
+  }
+
+  return count
+}
+
 function cost(points: WorkflowPosition[], boxes: Box[]): number {
   const length = points
     .slice(1)
@@ -122,13 +146,15 @@ function cost(points: WorkflowPosition[], boxes: Box[]): number {
 /**
  * The corners of a link from an output down to a node: down, across and down
  * again where nothing is in the way, else around the nodes — which is also how
- * a loop goes back up. `lane` keeps apart the links leaving the same node.
+ * a loop goes back up. `lane` keeps apart the links leaving the same node, and
+ * a longer way around is taken not to cut the `others`.
  */
 export function routeLink(
   from: WorkflowPosition,
   to: WorkflowPosition,
   boxes: Box[] = [],
-  lane = 0
+  lane = 0,
+  others: WorkflowPosition[][] = []
 ): WorkflowPosition[] {
   const down = to.y - from.y
   const across = (y: number) => [from, { x: from.x, y }, { x: to.x, y }, to]
@@ -155,20 +181,65 @@ export function routeLink(
 
   const start = from.y + LEAVE
   const end = to.y - ARRIVE
-  routes.push(
-    ...boxes
-      .flatMap((box) => [box.left - CLEARANCE, box.right + CLEARANCE])
-      .map((x) => [
-        from,
-        { x: from.x, y: start },
-        { x, y: start },
-        { x, y: end },
-        { x: to.x, y: end },
-        to,
-      ])
-  )
+  for (const box of boxes) {
+    // Turning at once, or lower: right above the node to go around.
+    const above = box.top - ARRIVE
+    const turns = above > start && above < end ? [start, above] : [start]
+    for (const x of [box.left - CLEARANCE, box.right + CLEARANCE]) {
+      for (const y of turns) {
+        routes.push([
+          from,
+          { x: from.x, y },
+          { x, y },
+          { x, y: end },
+          { x: to.x, y: end },
+          to,
+        ])
+      }
+    }
+  }
 
-  return routes.length > 0 ? cheapest(routes) : across((from.y + to.y) / 2)
+  if (routes.length === 0) return across((from.y + to.y) / 2)
+  if (others.length === 0) return cheapest(routes)
+
+  // From the cheapest on, until none can be cheaper even without a cut.
+  const byCost = routes
+    .map((route) => ({ route, base: cost(route, boxes) }))
+    .sort((a, b) => a.base - b.base)
+  let best = { route: byCost[0].route, total: Infinity }
+  for (const { route, base } of byCost) {
+    if (base >= best.total) break
+    const cut = others.reduce((count, other) => count + cuts(route, other), 0)
+    const total = base + cut * CUT_COST
+    if (total < best.total) best = { route, total }
+  }
+
+  return best.route
+}
+
+/** The point halfway along a link. */
+export function middleOf(points: WorkflowPosition[]): WorkflowPosition {
+  const lengths = points
+    .slice(1)
+    .map((point, index) =>
+      Math.hypot(point.x - points[index].x, point.y - points[index].y)
+    )
+  let left = lengths.reduce((total, length) => total + length, 0) / 2
+  for (const [index, length] of lengths.entries()) {
+    if (left > length) {
+      left -= length
+      continue
+    }
+    const [from, to] = [points[index], points[index + 1]]
+    const part = length === 0 ? 0 : left / length
+
+    return {
+      x: from.x + (to.x - from.x) * part,
+      y: from.y + (to.y - from.y) * part,
+    }
+  }
+
+  return points[0]
 }
 
 /** A line through `points`, its corners rounded. */

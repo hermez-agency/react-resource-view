@@ -109,11 +109,11 @@ describe("workflowView()", () => {
     const left = parseFloat(frame().style.left)
 
     fireEvent.keyDown(node, { key: "ArrowRight" })
-    expect(parseFloat(frame().style.left)).toBe(left + 16)
+    expect(parseFloat(frame().style.left)).toBe(left + 24)
     fireEvent.click(await button("Undo"))
     expect(parseFloat(frame().style.left)).toBe(left)
     fireEvent.click(await button("Redo"))
-    expect(parseFloat(frame().style.left)).toBe(left + 16)
+    expect(parseFloat(frame().style.left)).toBe(left + 24)
 
     fireEvent.keyDown(node, { key: "Delete" })
     expect(screen.queryByRole("button", { name: /Draft/ })).toBeNull()

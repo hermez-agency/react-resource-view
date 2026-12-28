@@ -1,5 +1,5 @@
 import { FC, useId } from "react"
-import { Plus, Trash2, X } from "lucide-react"
+import { CopyPlus, Plus, Trash2, X } from "lucide-react"
 import { translate, Trans } from "react-mini-i18n"
 import { Button } from "@/ui/button"
 import { Input } from "@/ui/input"
@@ -32,6 +32,7 @@ export interface WorkflowNodeActions {
   connect: (source: string, output: string, target?: string) => void
   /** A new node, linked to that output. */
   addAfter: (source: string, output: string, type: WorkflowNodeType) => void
+  duplicate: (id: string) => void
   remove: (id: string) => void
 }
 
@@ -238,15 +239,24 @@ export function WorkflowNodeFields({
       </fieldset>
 
       {!readOnly && (
-        <Button
-          variant="destructive"
-          size="sm"
-          className="self-start"
-          onClick={() => actions.remove(node.id)}
-        >
-          <Trash2 />
-          <Trans>Delete the node</Trans>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => actions.duplicate(node.id)}
+          >
+            <CopyPlus />
+            <Trans>Duplicate</Trans>
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => actions.remove(node.id)}
+          >
+            <Trash2 />
+            <Trans>Delete the node</Trans>
+          </Button>
+        </div>
       )}
     </div>
   )

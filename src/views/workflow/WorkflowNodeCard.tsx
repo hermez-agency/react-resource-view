@@ -1,4 +1,4 @@
-import { KeyboardEvent, MouseEvent, useId } from "react"
+import { memo, MouseEvent, useId } from "react"
 import { TriangleAlert } from "lucide-react"
 import { translate } from "react-mini-i18n"
 import { cn } from "@/ui/cn"
@@ -45,30 +45,35 @@ interface Props {
   status?: WorkflowNodeStatus
   warnings: string[]
   outputs: CardOutput[]
+  /** Its detail is shown. */
+  opened: boolean
+  /** Its detail is shown, or it is selected with others. */
   selected: boolean
   /** Another node's output is being linked: this one can receive it. */
   target: boolean
   readOnly: boolean
-  /** `byKeyboard`: chosen without a pointer. */
-  onChoose: (byKeyboard: boolean) => void
-  onKeyDown: (event: KeyboardEvent) => void
-  onFocus: () => void
-  onOutput: (output: string) => void
+  /** `byKeyboard`: chosen without a pointer; `extend`: added to the selection. */
+  onChoose: (id: string, byKeyboard: boolean, extend: boolean) => void
+  onFocus: (id: string) => void
+  onOutput: (id: string, output: string) => void
 }
 
-/** One node of the graph. */
-export function WorkflowNodeCard({
+/**
+ * One node of the graph. Drawn again only when something of it changes: a graph
+ * of fifty is moved and zoomed without drawing any.
+ */
+export const WorkflowNodeCard = memo(function WorkflowNodeCard({
   node,
   number,
   look,
   status,
   warnings,
   outputs,
+  opened,
   selected,
   target,
   readOnly,
   onChoose,
-  onKeyDown,
   onFocus,
   onOutput,
 }: Props) {
@@ -86,7 +91,7 @@ export function WorkflowNodeCard({
       )
     )
       return
-    onChoose(false)
+    onChoose(node.id, false, event.shiftKey)
   }
 
   return (
@@ -118,14 +123,14 @@ export function WorkflowNodeCard({
       )}
       <button
         type="button"
+        data-node-card
         aria-haspopup="dialog"
-        aria-expanded={selected}
+        aria-expanded={opened}
         aria-labelledby={`${id}-title ${id}-type ${id}-state`}
         aria-describedby={excerpt ? `${id}-excerpt` : undefined}
         // A click without a pointer comes with no count.
-        onClick={(event) => onChoose(event.detail === 0)}
-        onKeyDown={onKeyDown}
-        onFocus={onFocus}
+        onClick={(event) => onChoose(node.id, event.detail === 0, event.shiftKey)}
+        onFocus={() => onFocus(node.id)}
         className={cn(
           "flex w-full cursor-pointer flex-col gap-2 rounded-xl p-3 text-left outline-none",
           branches && !look?.footer && "pb-5"
@@ -151,6 +156,9 @@ export function WorkflowNodeCard({
                 id={`${id}-state`}
                 className="flex shrink-0 items-center gap-1.5"
               >
+                {selected && !opened && (
+                  <span className="sr-only">{translate("Selected")}</span>
+                )}
                 {status && <StatusLabel status={status} />}
                 {warnings.length > 0 && (
                   <span
@@ -191,14 +199,14 @@ export function WorkflowNodeCard({
               number={number}
               labelled={branches}
               readOnly={readOnly}
-              onPick={() => onOutput(output.id)}
+              onPick={() => onOutput(node.id, output.id)}
             />
           </span>
         ))}
       </div>
     </div>
   )
-}
+})
 
 /** Where a link leaves: named on a branch, a plain dot under a prompt. */
 function Output({
