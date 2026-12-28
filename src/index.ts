@@ -226,11 +226,17 @@ export * from "@/views/read/ReadView"
 export { default as RemoveViewComponent } from "@/views/remove/RemoveView"
 export { default as EditView } from "@/views/update/EditView"
 export { workflowView } from "@/views/workflow/workflowView"
-export type { WorkflowViewOptions } from "@/views/workflow/workflowView"
+export type {
+  WorkflowExtraNodeFieldsProps,
+  WorkflowNodeFrameProps,
+  WorkflowNodeNeighbour,
+  WorkflowViewOptions,
+} from "@/views/workflow/workflowView"
 export type {
   WorkflowEdge,
   WorkflowEdgeFields,
   WorkflowNode,
+  WorkflowNodeData,
   WorkflowNodeFields,
   WorkflowNodeStatus,
   WorkflowNodeType,

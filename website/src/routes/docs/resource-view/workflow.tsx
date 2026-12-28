@@ -53,6 +53,36 @@ const DATA = `{
   ]
 }`
 
+const LOOK = `workflowView<Flow>({
+  nodeIcon: (node) => (node.tool ? <ToolIcon name={String(node.tool)} /> : null),
+  nodeAccent: (node) => (node.tool ? "var(--chart-3)" : undefined),
+  nodeFooter: (node) => (node.took ? <span>{String(node.took)}</span> : null),
+  extraNodeFields: ({ node, readOnly, onChange }) => (
+    <ToolSelect
+      value={node.tool}
+      disabled={readOnly}
+      onChange={(tool) => onChange({ tool })}
+    />
+  ),
+})`
+
+const FRAME = `import type { WorkflowNodeFrameProps } from "react-resource-view"
+
+function NodeDrawer({
+  title, description, icon, children, close, previous, next, frameRef,
+}: WorkflowNodeFrameProps) {
+  return (
+    <aside ref={frameRef} aria-label={title} className="fixed inset-y-0 right-0 w-96">
+      <header>{icon} {title} <button onClick={close}>Close</button></header>
+      {children}
+      <button disabled={!previous} onClick={previous?.open}>Previous</button>
+      <button disabled={!next} onClick={next?.open}>Next</button>
+    </aside>
+  )
+}
+
+workflowView<Flow>({ nodeFrame: NodeDrawer })`
+
 function WorkflowDoc() {
   return (
     <DocArticle
@@ -61,6 +91,8 @@ function WorkflowDoc() {
         { id: "data", title: "The data" },
         { id: "reader", title: "What the reader can do" },
         { id: "execution", title: "Showing an execution" },
+        { id: "look", title: "Icons, footers and fields of your own" },
+        { id: "frame", title: "A frame of your own for the detail" },
       ]}
     >
       <P>
@@ -105,7 +137,30 @@ function WorkflowDoc() {
           {
             name: "canvasClassName",
             type: "string",
-            description: "Extra classes for the graph's frame: its height, for one.",
+            description:
+              "Extra classes for the graph's frame: its height, for one. By default the graph fills what is left of the screen.",
+          },
+          {
+            name: "nodeIcon, nodeAccent",
+            type: "(node) => ReactNode, (node) => string",
+            description:
+              "The icon of a node and its colour, from its fields. Those of its type where they return nothing.",
+          },
+          {
+            name: "nodeFooter",
+            type: "(node) => ReactNode",
+            description: "Drawn at the bottom of a node: badges, a time taken, a link.",
+          },
+          {
+            name: "extraNodeFields",
+            type: "FC<WorkflowExtraNodeFieldsProps>",
+            description: "Fields of your own, under the text of the selected node.",
+          },
+          {
+            name: "nodeFrame",
+            type: "FC<WorkflowNodeFrameProps>",
+            description:
+              "The frame the detail of a node opens in, instead of the panel at the right of the graph.",
           },
         ]}
       />
@@ -117,11 +172,15 @@ function WorkflowDoc() {
       <Ul>
         <Li>Add, move, link, edit and delete nodes; undo and redo.</Li>
         <Li>
+          Click a node to open its detail over the right of the graph, which moves to
+          keep the node visible; go to the one before or after; close with Escape.
+        </Li>
+        <Li>
           Zoom (buttons, pinch, Ctrl + wheel), pan and centre the graph.
         </Li>
         <Li>
-          With the keyboard, move the focused node with the arrows and remove it
-          with Delete; every link is also a field of the node.
+          With the keyboard, move the focused node with the arrows, open it with
+          Enter and remove it with Delete; every link is also a field of the node.
         </Li>
         <Li>
           Read and edit the workflow as an ordered list of steps, shown first on a
@@ -139,6 +198,32 @@ function WorkflowDoc() {
         <C>failed</C> or <C>skipped</C>. The view displays it and never changes
         it. With <C>realtime</C>, the record read again updates it.
       </P>
+      <P>
+        The statuses also tell the path followed: its links stand out, and the
+        branches left aside fade.
+      </P>
+
+      <H2 id="look">Icons, footers and fields of your own</H2>
+      <P>
+        A node keeps every field the view does not know. Four options, from version
+        2.9.0, draw them: each receives the node with all its fields, the changes
+        not saved yet included.
+      </P>
+      <CodeBlock>{LOOK}</CodeBlock>
+      <P>
+        The shape of the badge always tells a prompt, an if and a switch apart. A
+        link or a button of the footer keeps its own click; the rest of the card
+        opens the node.
+      </P>
+
+      <H2 id="frame">A frame of your own for the detail</H2>
+      <P>
+        <C>nodeFrame</C> replaces the panel with a drawer or a column of your
+        application. The view keeps the selection, Escape and the focus. Set{" "}
+        <C>frameRef</C> on the element that covers the graph: the node is then kept
+        visible beside it. The list of steps keeps opening a node in place.
+      </P>
+      <CodeBlock>{FRAME}</CodeBlock>
     </DocArticle>
   )
 }

@@ -1,4 +1,4 @@
-import { KeyboardEvent, useEffect, useRef, useState } from "react"
+import { FC, KeyboardEvent, useEffect, useRef, useState } from "react"
 import { ActionList, FormElement, FormInterface } from "react-data-form"
 import { translate, Trans } from "react-mini-i18n"
 import { ListOrdered, Redo2, TriangleAlert, Undo2, Workflow } from "lucide-react"
@@ -15,23 +15,37 @@ import {
   connect,
   diagnose,
   Graph,
+  GraphNode,
   GraphProblems,
+  nodeData,
   orderNodes,
   readGraph,
   readStatuses,
   removeNode,
   updateNode,
+  WorkflowNodeData,
   WorkflowNodeType,
   writeGraph,
 } from "@/views/workflow/workflowGraph"
-import { NODE_TYPES, nodeProblems, nodeSummary } from "@/views/workflow/nodeText"
+import {
+  NODE_TYPES,
+  NodeBadge,
+  NodeLook,
+  nodeProblems,
+  nodeSummary,
+} from "@/views/workflow/nodeText"
+import { useAvailableHeight } from "@/views/workflow/useAvailableHeight"
 import { WorkflowCanvas } from "@/views/workflow/WorkflowCanvas"
 import { WorkflowSteps } from "@/views/workflow/WorkflowSteps"
 import {
   WorkflowNodeActions,
   WorkflowNodeFields,
 } from "@/views/workflow/WorkflowNodeFields"
-import type { WorkflowViewOptions } from "@/views/workflow/workflowView"
+import { WorkflowNodePanel } from "@/views/workflow/WorkflowNodePanel"
+import type {
+  WorkflowNodeFrameProps,
+  WorkflowViewOptions,
+} from "@/views/workflow/workflowView"
 
 const NO_PROBLEMS: GraphProblems = {
   isolated: [],
@@ -39,6 +53,13 @@ const NO_PROBLEMS: GraphProblems = {
   loop: [],
   starts: [],
 }
+
+/**
+ * What a key pressed in a list, a menu or a window of its own closes first,
+ * before the detail it was opened from.
+ */
+const OPENED_ABOVE =
+  '[aria-expanded="true"][aria-haspopup]:not([data-node-id] *), [role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"]'
 
 /** The toolbar saves: the form draws no button of its own. */
 const NoSubmit = () => null
@@ -98,12 +119,45 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
     reload(readGraph(item, options))
   }, [item, options, reload])
 
-  const [selectedId, setSelected] = useState<string>()
-  const selected = graph.nodes.find((node) => node.id === selectedId)
+  /** The node shown, and where its detail takes the focus when it opens. */
+  const [opened, setOpened] = useState<{ id: string; focus?: "frame" | "field" }>()
+  const selected = graph.nodes.find((node) => node.id === opened?.id)
+  /** The frame of the detail, as an element: what covers the graph. */
+  const [frame, setFrame] = useState<HTMLElement | null>(null)
   const isMobile = useIsMobile()
   const [chosenMode, setMode] = useState<"graph" | "steps">()
   const mode = chosenMode ?? (isMobile ? "steps" : "graph")
   const root = useRef<HTMLDivElement>(null)
+  const canvasArea = useRef<HTMLDivElement>(null)
+  useAvailableHeight(canvasArea, mode)
+
+  const open = (id: string, focus?: "frame" | "field") => setOpened({ id, focus })
+
+  /** Closes the detail; the focus goes back to its node, not to the page. */
+  const left = useRef<string>(undefined)
+  const close = () => {
+    left.current = opened?.id
+    setOpened(undefined)
+  }
+  useEffect(() => {
+    const id = left.current
+    left.current = undefined
+    if (opened || !id) return
+    const nodes = canvasArea.current?.querySelectorAll<HTMLElement>("[data-node-id]")
+    Array.from(nodes ?? [])
+      .find((node) => node.dataset.nodeId === id)
+      ?.querySelector("button")
+      ?.focus({ preventScroll: true })
+  }, [opened])
+
+  // A frame of the application's takes the focus its own way.
+  const ownFrame = !options.nodeFrame
+  useEffect(() => {
+    if (!frame || !ownFrame || !opened?.focus) return
+    const field =
+      opened.focus === "field" && frame.querySelector<HTMLElement>("input, textarea")
+    ;(field || frame).focus({ preventScroll: true })
+  }, [frame, ownFrame, opened])
 
   const ordered = orderNodes(graph)
   // Said to whoever is editing: a view that only shows has nothing to fix.
@@ -129,7 +183,7 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
     const result = next(graph)
     change(() => result)
     // Stays on the node whose output was filled.
-    if (output === undefined) setSelected(id)
+    if (output === undefined) open(id, "field")
   }
 
   const actions: WorkflowNodeActions = {
@@ -140,13 +194,22 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
     addAfter: (source, output, type) => add(type, source, output),
     remove: (id) => {
       change((current) => removeNode(current, id))
-      setSelected(undefined)
+      setOpened(undefined)
       // The node that had the focus is gone: Ctrl+Z must still reach the view.
       root.current?.focus()
     },
   }
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape" && selected && mode === "graph") {
+      const above = (event.target as HTMLElement).closest(OPENED_ABOVE)
+      if (event.defaultPrevented) return
+      if (above && above !== frame && !above.contains(root.current)) return
+      // The record itself may be open in a dialog, which stays.
+      event.stopPropagation()
+      close()
+      return
+    }
     if (readOnly || !(event.ctrlKey || event.metaKey)) return
     // A field being typed in keeps its own shortcuts.
     if ((event.target as HTMLElement).closest("input, textarea")) return
@@ -164,6 +227,22 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
   // could be saved over it.
   if (currentResource.error && !currentResource.data) return <LoadError />
 
+  const dataOf = (node: GraphNode) => nodeData(node, options, statuses[node.id])
+  const looks = Object.fromEntries(
+    ordered.map((node): [string, NodeLook] => {
+      const data = dataOf(node)
+
+      return [
+        node.id,
+        {
+          icon: options.nodeIcon?.(data),
+          accent: options.nodeAccent?.(data),
+          footer: options.nodeFooter?.(data),
+        },
+      ]
+    })
+  )
+
   const fields = selected && (
     <WorkflowNodeFields
       key={selected.id}
@@ -172,7 +251,26 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
       graph={graph}
       readOnly={readOnly}
       actions={actions}
+      extraFields={options.extraNodeFields}
+      data={dataOf(selected)}
     />
+  )
+
+  const detail = selected && (
+    <NodeDetail
+      frame={options.nodeFrame ?? WorkflowNodePanel}
+      node={selected}
+      ordered={ordered}
+      look={looks[selected.id]}
+      dataOf={dataOf}
+      warnings={nodeProblems(selected, problems)}
+      readOnly={readOnly}
+      open={open}
+      close={close}
+      frameRef={setFrame}
+    >
+      {fields}
+    </NodeDetail>
   )
 
   return (
@@ -257,7 +355,11 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
         </div>
       </div>
 
-      <Problems graph={graph} problems={problems} onSelect={setSelected} />
+      <Problems
+        graph={graph}
+        problems={problems}
+        onSelect={(id) => open(id, "frame")}
+      />
 
       {graph.nodes.length === 0 && (
         <p className="text-sm text-muted-foreground">
@@ -273,41 +375,99 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
           ordered={ordered}
           problems={problems}
           statuses={statuses}
+          looks={looks}
           selected={selected?.id}
-          readOnly={readOnly}
-          onSelect={setSelected}
-          actions={actions}
+          onSelect={(id) => (id ? open(id) : setOpened(undefined))}
+          fields={fields}
         />
       ) : (
-        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div ref={canvasArea} className="@container/workflow relative">
           <WorkflowCanvas
             graph={graph}
             ordered={ordered}
             problems={problems}
             statuses={statuses}
+            looks={looks}
             selected={selected?.id}
+            cover={frame}
             readOnly={readOnly}
             className={options.canvasClassName}
-            onSelect={setSelected}
+            onSelect={(id, byKeyboard) => {
+              if (id) open(id, byKeyboard ? "frame" : undefined)
+              else if (selected) close()
+            }}
             onMove={(id, position, key) =>
               change((current) => updateNode(current, id, { position }), key)
             }
             onConnect={actions.connect}
             onRemove={actions.remove}
           />
-          <aside
-            aria-label={translate("Node")}
-            className="rounded-lg border bg-card p-4 text-card-foreground"
-          >
-            {fields || (
-              <p className="text-sm text-muted-foreground">
-                <Trans>Select a node to see it.</Trans>
-              </p>
-            )}
-          </aside>
+          {ownFrame && detail}
         </div>
       )}
+      {/* Out of the graph, whose container would hold a fixed frame back. */}
+      {mode === "graph" && !ownFrame && detail}
     </div>
+  )
+}
+
+/** The detail of a node, in the package's frame or in the application's. */
+function NodeDetail({
+  frame: Frame,
+  node,
+  ordered,
+  look,
+  dataOf,
+  warnings,
+  readOnly,
+  open,
+  close,
+  frameRef,
+  children,
+}: {
+  frame: FC<WorkflowNodeFrameProps>
+  node: GraphNode
+  ordered: GraphNode[]
+  look: NodeLook
+  dataOf: (node: GraphNode) => WorkflowNodeData
+  warnings: string[]
+  open: (id: string) => void
+} & Pick<WorkflowNodeFrameProps, "readOnly" | "close" | "frameRef" | "children">) {
+  const index = ordered.indexOf(node)
+  const neighbour = (other?: GraphNode) =>
+    other && {
+      node: dataOf(other),
+      title: nodeSummary(other),
+      open: () => open(other.id),
+    }
+
+  return (
+    <Frame
+      node={dataOf(node)}
+      title={nodeSummary(node)}
+      description={`${index + 1}. ${NODE_TYPES[node.type].label()}`}
+      icon={<NodeBadge type={node.type} look={look} />}
+      readOnly={readOnly}
+      close={close}
+      previous={neighbour(ordered[index - 1])}
+      next={neighbour(ordered[index + 1])}
+      frameRef={frameRef}
+    >
+      {warnings.length > 0 && (
+        <ul className="mb-4 flex flex-col gap-1 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-sm">
+          {warnings.map((warning) => (
+            <li key={warning} className="flex items-start gap-2">
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-warning"
+              />
+              {warning}
+            </li>
+          ))}
+        </ul>
+      )}
+      {children}
+    </Frame>
   )
 }
 
