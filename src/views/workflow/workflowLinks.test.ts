@@ -3,6 +3,7 @@ import { readGraph, WorkflowNodeStatus } from "@/views/workflow/workflowGraph"
 import {
   Box,
   linkStates,
+  middleOf,
   roundedPath,
   routeLink,
 } from "@/views/workflow/workflowLinks"
@@ -99,5 +100,45 @@ describe("the line of a link", () => {
     expect(route.at(-1)).toEqual({ x: 50, y: 0 })
     expect(through(route, first)).toBe(false)
     expect(through(route, second)).toBe(false)
+  })
+})
+
+describe("a link among others", () => {
+  // A node in the way of a link going down, as near on one side as on the other.
+  const box = { left: 0, top: 100, right: 100, bottom: 200 }
+  const from = { x: 50, y: 0 }
+  const to = { x: 50, y: 300 }
+  const side = (others: { x: number; y: number }[][]) =>
+    Math.sign(routeLink(from, to, [box], 0, others)[2].x - 50)
+
+  it("goes around by the side where it cuts none", () => {
+    const across = (left: number, right: number) => [
+      { x: left, y: 150 },
+      { x: right, y: 150 },
+    ]
+    expect(side([across(-200, 0)])).toBe(1)
+    expect(side([across(100, 300)])).toBe(-1)
+  })
+
+  it("goes down past its neighbour before turning", () => {
+    const neighbour = { left: 90, top: -60, right: 190, bottom: 60 }
+    const left = [
+      { x: -200, y: 150 },
+      { x: 0, y: 150 },
+    ]
+    const route = routeLink(from, to, [box, neighbour], 0, [left])
+    expect(route[2]).toEqual({ x: 120, y: 80 })
+  })
+
+  it("has its middle halfway along it", () => {
+    expect(middleOf([from, to])).toEqual({ x: 50, y: 150 })
+    expect(
+      middleOf([
+        { x: 0, y: 0 },
+        { x: 0, y: 10 },
+        { x: 90, y: 10 },
+        { x: 90, y: 20 },
+      ])
+    ).toEqual({ x: 45, y: 10 })
   })
 })

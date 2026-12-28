@@ -8,7 +8,7 @@ import {
   orderNodes,
   readGraph,
   readStatuses,
-  removeNode,
+  removeNodes,
   updateNode,
   writeGraph,
 } from "@/views/workflow/workflowGraph"
@@ -140,7 +140,7 @@ describe("editing", () => {
     graph = connect(connect(graph, "a", "next", "b"), "a", "next", "c")
     expect(graph.edges).toHaveLength(1)
     expect(graph.edges[0].target).toBe("c")
-    expect(removeNode(graph, "c").edges).toEqual([])
+    expect(removeNodes(graph, ["c"]).edges).toEqual([])
     expect(connect(graph, "a", "next", undefined).edges).toEqual([])
   })
 

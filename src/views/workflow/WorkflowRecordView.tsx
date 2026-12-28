@@ -1,7 +1,25 @@
-import { FC, KeyboardEvent, useEffect, useRef, useState } from "react"
+import {
+  ComponentProps,
+  FC,
+  KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { ActionList, FormElement, FormInterface } from "react-data-form"
 import { translate, Trans } from "react-mini-i18n"
-import { ListOrdered, Redo2, TriangleAlert, Undo2, Workflow } from "lucide-react"
+import {
+  CircleDot,
+  ClipboardPaste,
+  ListOrdered,
+  Network,
+  Redo2,
+  TriangleAlert,
+  Undo2,
+  Workflow,
+} from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/ui/button"
 import { cn } from "@/ui/cn"
 import { LoadError } from "@/components/LoadError"
@@ -13,20 +31,35 @@ import { useGraphHistory } from "@/views/workflow/useGraphHistory"
 import {
   addNode,
   connect,
+  createNode,
   diagnose,
+  freePosition,
   Graph,
   GraphNode,
   GraphProblems,
+  moveNodes,
   nodeData,
+  NodeHeights,
+  nodeWidth,
   orderNodes,
   readGraph,
   readStatuses,
-  removeNode,
+  removeNodes,
+  snapToGrid,
+  tidy,
   updateNode,
   WorkflowNodeData,
   WorkflowNodeType,
+  WorkflowPosition,
   writeGraph,
 } from "@/views/workflow/workflowGraph"
+import {
+  copyNodes,
+  duplicateStep,
+  insertAfter,
+  moveStep,
+  pasteNodes,
+} from "@/views/workflow/workflowEditing"
 import {
   NODE_TYPES,
   NodeBadge,
@@ -35,8 +68,15 @@ import {
   nodeSummary,
 } from "@/views/workflow/nodeText"
 import { useAvailableHeight } from "@/views/workflow/useAvailableHeight"
-import { WorkflowCanvas } from "@/views/workflow/WorkflowCanvas"
-import { WorkflowSteps } from "@/views/workflow/WorkflowSteps"
+import { copyToClipboard, readFromClipboard } from "@/views/workflow/useClipboard"
+import { useLeaveWarning } from "@/views/workflow/useLeaveWarning"
+import {
+  CanvasActions,
+  CanvasHandle,
+  WorkflowCanvas,
+} from "@/views/workflow/WorkflowCanvas"
+import { StepActions, WorkflowSteps } from "@/views/workflow/WorkflowSteps"
+import { isTyping, modKeys } from "@/views/workflow/WorkflowShortcuts"
 import {
   WorkflowNodeActions,
   WorkflowNodeFields,
@@ -78,6 +118,14 @@ export function WorkflowRecordView({ options }: { options: WorkflowViewOptions }
   return <WorkflowEditor options={options} />
 }
 
+/** What is chosen in the graph: a node being read, several nodes, or a link. */
+interface Selection {
+  /** The node shown, and where its detail takes the focus when it opens. */
+  opened?: { id: string; focus?: "frame" | "field" }
+  nodes?: string[]
+  link?: string
+}
+
 function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
   const currentResource = useCurrentViewResourceContext()
   const readOnly = currentResource.resourceAction === ActionList.read
@@ -85,13 +133,19 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
   const history = useGraphHistory(() => readGraph(item, options))
   const { graph, change } = history
   // The statuses are the application's: read off the item, never edited.
-  const statuses = readStatuses(item, options)
+  const statuses = useMemo(() => readStatuses(item, options), [item, options])
 
   const baseForm = getFormByCurrentResourceContext(currentResource) as FormInterface
   const { [options.nodesField ?? "nodes"]: _nodes, ...others } = (baseForm.inputs ??
     {}) as Record<string, any>
   const { [options.edgesField ?? "edges"]: _edges, ...inputs } = others
-  const submitted = useRef<Graph>(graph)
+  /** How many times the other fields were changed, now and as of the last save. */
+  const [fieldChanges, setFieldChanges] = useState({ now: 0, saved: 0 })
+  const submitted = useRef({ graph, fieldChanges: 0 })
+
+  const unsaved =
+    !readOnly && (history.dirty || fieldChanges.now !== fieldChanges.saved)
+  const { warning, letGo } = useLeaveWarning(unsaved)
 
   const formContext = useFormByResource({
     currentResource,
@@ -102,11 +156,16 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
       components: { ...baseForm.components, formSubmitAction: NoSubmit },
     } as FormInterface,
     onSubmit: (data: object) => {
-      submitted.current = graph
+      submitted.current = { graph, fieldChanges: fieldChanges.now }
 
       return { ...data, ...writeGraph(graph, options, statuses) }
     },
-    onUpdated: () => history.markSaved(submitted.current),
+    onUpdated: () => {
+      // Saving may close the view, or go to another one.
+      letGo()
+      history.markSaved(submitted.current.graph)
+      setFieldChanges(({ now }) => ({ now, saved: submitted.current.fieldChanges }))
+    },
   })
 
   // The record read again — a realtime push, a reload — replaces the graph,
@@ -119,9 +178,15 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
     reload(readGraph(item, options))
   }, [item, options, reload])
 
-  /** The node shown, and where its detail takes the focus when it opens. */
-  const [opened, setOpened] = useState<{ id: string; focus?: "frame" | "field" }>()
+  const [{ opened, nodes: chosen = [], link }, setSelection] = useState<Selection>(
+    {}
+  )
+  // An undo may take away what was selected.
   const selected = graph.nodes.find((node) => node.id === opened?.id)
+  const selection = useMemo(
+    () => chosen.filter((id) => graph.nodes.some((node) => node.id === id)),
+    [chosen, graph.nodes]
+  )
   /** The frame of the detail, as an element: what covers the graph. */
   const [frame, setFrame] = useState<HTMLElement | null>(null)
   const isMobile = useIsMobile()
@@ -129,15 +194,18 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
   const mode = chosenMode ?? (isMobile ? "steps" : "graph")
   const root = useRef<HTMLDivElement>(null)
   const canvasArea = useRef<HTMLDivElement>(null)
+  const canvas = useRef<CanvasHandle>(null)
+  const heights = useRef<NodeHeights>({})
   useAvailableHeight(canvasArea, mode)
 
-  const open = (id: string, focus?: "frame" | "field") => setOpened({ id, focus })
+  const open = (id: string, focus?: "frame" | "field") =>
+    setSelection({ opened: { id, focus } })
 
   /** Closes the detail; the focus goes back to its node, not to the page. */
   const left = useRef<string>(undefined)
   const close = () => {
     left.current = opened?.id
-    setOpened(undefined)
+    setSelection({})
   }
   useEffect(() => {
     const id = left.current
@@ -153,37 +221,127 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
   // A frame of the application's takes the focus its own way.
   const ownFrame = !options.nodeFrame
   useEffect(() => {
-    if (!frame || !ownFrame || !opened?.focus) return
+    if (!opened?.focus) return
+    const step =
+      mode === "steps" &&
+      Array.from(
+        root.current?.querySelectorAll<HTMLElement>("[data-step]") ?? []
+      ).find((element) => element.dataset.step === opened.id)
+    const detail = step || (ownFrame && frame)
+    if (!detail) return
     const field =
-      opened.focus === "field" && frame.querySelector<HTMLElement>("input, textarea")
-    ;(field || frame).focus({ preventScroll: true })
-  }, [frame, ownFrame, opened])
+      opened.focus === "field" &&
+      detail.querySelector<HTMLElement>("input, textarea")
+    const target = field || (step ? step.querySelector("button") : detail)
+    target?.focus({ preventScroll: true })
+  }, [frame, ownFrame, opened, mode])
 
-  const ordered = orderNodes(graph)
+  const ordered = useMemo(() => orderNodes(graph), [graph])
   // Said to whoever is editing: a view that only shows has nothing to fix.
-  const problems = readOnly ? NO_PROBLEMS : diagnose(graph)
+  const problems = useMemo(
+    () => (readOnly ? NO_PROBLEMS : diagnose(graph)),
+    [readOnly, graph]
+  )
 
-  const add = (type: WorkflowNodeType, from?: string, output?: string) => {
-    let id = ""
-    const next = (current: Graph) => {
-      if (output === undefined) {
-        const added = addNode(current, type, { from })
-        id = added.node.id
+  // What is changed is built here rather than in the state updater, to know what
+  // to select once it is drawn.
 
-        return added.graph
-      }
-      // Linked to the output asked for, whether it led somewhere or not.
-      const freed = connect(current, from!, output, undefined)
-      const added = addNode(freed, type, { from })
-      id = added.node.id
+  /** The focus on the graph: the keyboard, Ctrl+Z included, still reaches it. */
+  const focusGraph = () => {
+    if (mode === "graph") canvas.current?.focus()
+    else root.current?.focus({ preventScroll: true })
+  }
 
-      return connect(added.graph, from!, output, id)
+  /** Undoes or redoes, which may take away the node that has the focus. */
+  const travel = (step: () => void) => {
+    step()
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) focusGraph()
+    })
+  }
+
+  const add = (type: WorkflowNodeType, from?: string) => {
+    const added = addNode(graph, type, { from, heights: heights.current })
+    change(() => added.graph)
+    // The invitation to add a first node, where the focus may be, goes.
+    if (graph.nodes.length === 0) focusGraph()
+    open(added.node.id, "field")
+  }
+
+  const addAt: CanvasActions["add"] = (type, { after, at }) => {
+    const node = createNode(type, { x: 0, y: 0 })
+    if (at) {
+      const place = snapToGrid(node, { x: at.x - nodeWidth(node) / 2, y: at.y })
+      node.position = freePosition(graph, node, place, heights.current)
+      const added = { ...graph, nodes: [...graph.nodes, node] }
+      change(() =>
+        after ? connect(added, after.source, after.output, node.id) : added
+      )
+    } else if (after) {
+      const { source, output } = after
+      change(() => insertAfter(graph, source, output, node, heights.current))
     }
-    // Built here rather than in the state updater, to know which node to select.
-    const result = next(graph)
-    change(() => result)
-    // Stays on the node whose output was filled.
-    if (output === undefined) open(id, "field")
+    open(node.id, "field")
+  }
+
+  const remove = (ids: string[]) => {
+    change((current) => removeNodes(current, ids))
+    setSelection({})
+    // What had the focus is gone.
+    focusGraph()
+  }
+
+  /** `at`: around which point of the graph; beside the original without it. */
+  const paste = (nodes: Graph, at?: WorkflowPosition) => {
+    const pasted = pasteNodes(graph, nodes, { at, heights: heights.current })
+    change(() => pasted.graph)
+    setSelection({ nodes: pasted.ids })
+    canvas.current?.show(pasted.ids)
+  }
+
+  const tidyUp = () => {
+    change((current) => tidy(current, heights.current))
+    canvas.current?.frame()
+  }
+
+  const canvasActions: CanvasActions = {
+    open: (id, byKeyboard) => open(id, byKeyboard ? "frame" : undefined),
+    select: (ids) => setSelection({ nodes: ids }),
+    selectLink: (id) => setSelection({ link: id }),
+    clear: () => (selected ? close() : setSelection({})),
+    add: addAt,
+    move: (ids, by, key) => change((current) => moveNodes(current, ids, by), key),
+    connect: (source, output, target) =>
+      change((current) => connect(current, source, output, target)),
+    remove,
+    removeLink: (id) => {
+      change((current) => ({
+        ...current,
+        edges: current.edges.filter((edge) => edge.id !== id),
+      }))
+      setSelection({})
+      focusGraph()
+    },
+    duplicate: (ids) => paste(copyNodes(graph, ids, options)),
+    copy: (ids) => {
+      const copied = copyNodes(graph, ids, options)
+      copyToClipboard(copied)
+
+      return copied
+    },
+    paste: (nodes) => paste(nodes, canvas.current?.center()),
+    tidy: tidyUp,
+  }
+
+  const stepActions: StepActions = {
+    add: (type, source, output) => addAt(type, { after: { source, output } }),
+    duplicate: (id) => {
+      const copy = duplicateStep(graph, id, options)
+      change(() => copy.graph)
+      open(copy.id, "frame")
+    },
+    move: (id, by) => change((current) => moveStep(current, id, by) ?? current),
+    remove: (id) => remove([id]),
   }
 
   const actions: WorkflowNodeActions = {
@@ -191,13 +349,21 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
       change((current) => updateNode(current, id, patch), key),
     connect: (source, output, target) =>
       change((current) => connect(current, source, output, target)),
-    addAfter: (source, output, type) => add(type, source, output),
-    remove: (id) => {
-      change((current) => removeNode(current, id))
-      setOpened(undefined)
-      // The node that had the focus is gone: Ctrl+Z must still reach the view.
-      root.current?.focus()
+    // Stays on the node whose output was filled.
+    addAfter: (source, output, type) => {
+      const freed = connect(graph, source, output, undefined)
+      const node = createNode(type, { x: 0, y: 0 })
+      change(() => insertAfter(freed, source, output, node, heights.current))
     },
+    duplicate: (id) =>
+      mode === "graph" ? canvasActions.duplicate([id]) : stepActions.duplicate(id),
+    remove: (id) => remove([id]),
+  }
+
+  const pasteFromClipboard = async () => {
+    const nodes = await readFromClipboard()
+    if (nodes) canvasActions.paste(nodes)
+    else toast(translate("There is no node to paste."))
   }
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -212,36 +378,41 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
     }
     if (readOnly || !(event.ctrlKey || event.metaKey)) return
     // A field being typed in keeps its own shortcuts.
-    if ((event.target as HTMLElement).closest("input, textarea")) return
+    if (isTyping(event.target)) return
     const key = event.key.toLowerCase()
     if (key === "z" && !event.shiftKey) {
       event.preventDefault()
-      history.undo()
+      travel(history.undo)
     } else if (key === "y" || (key === "z" && event.shiftKey)) {
       event.preventDefault()
-      history.redo()
+      travel(history.redo)
     }
   }
+
+  const looks = useMemo(
+    () =>
+      Object.fromEntries(
+        graph.nodes.map((node): [string, NodeLook] => {
+          const data = nodeData(node, options, statuses[node.id])
+
+          return [
+            node.id,
+            {
+              icon: options.nodeIcon?.(data),
+              accent: options.nodeAccent?.(data),
+              footer: options.nodeFooter?.(data),
+            },
+          ]
+        })
+      ),
+    [graph.nodes, options, statuses]
+  )
 
   // A record that could not be loaded is not drawn as an empty workflow, which
   // could be saved over it.
   if (currentResource.error && !currentResource.data) return <LoadError />
 
   const dataOf = (node: GraphNode) => nodeData(node, options, statuses[node.id])
-  const looks = Object.fromEntries(
-    ordered.map((node): [string, NodeLook] => {
-      const data = dataOf(node)
-
-      return [
-        node.id,
-        {
-          icon: options.nodeIcon?.(data),
-          accent: options.nodeAccent?.(data),
-          footer: options.nodeFooter?.(data),
-        },
-      ]
-    })
-  )
 
   const fields = selected && (
     <WorkflowNodeFields
@@ -273,6 +444,35 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
     </NodeDetail>
   )
 
+  const empty = readOnly ? (
+    <p className="text-sm text-muted-foreground">
+      <Trans>This workflow has no node.</Trans>
+    </p>
+  ) : (
+    <>
+      <p className="text-sm text-muted-foreground">
+        <Trans>Add a first node to start the workflow.</Trans>
+      </p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {(Object.keys(NODE_TYPES) as WorkflowNodeType[]).map((type) => {
+          const { icon: Icon, label } = NODE_TYPES[type]
+
+          return (
+            <Button
+              key={type}
+              variant="outline"
+              aria-label={translate("Start with: {{type}}", { type: label() })}
+              onClick={() => add(type)}
+            >
+              <Icon />
+              {label()}
+            </Button>
+          )
+        })}
+      </div>
+    </>
+  )
+
   return (
     <div
       ref={root}
@@ -285,7 +485,14 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
         currentResource.view?.className
       )}
     >
-      <FormElement {...formContext} key={formContext.form?.id ?? "form-element"} />
+      <FormElement
+        {...formContext}
+        onChange={(input) => {
+          setFieldChanges(({ now, saved }) => ({ now: now + 1, saved }))
+          formContext.onChange(input)
+        }}
+        key={formContext.form?.id ?? "form-element"}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         {!readOnly && (
@@ -305,24 +512,37 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
                 </Button>
               )
             })}
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={translate("Undo")}
+            <ToolButton
+              label={translate("Undo")}
+              keys={modKeys("Z")}
               disabled={!history.canUndo}
               onClick={history.undo}
             >
               <Undo2 />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={translate("Redo")}
+            </ToolButton>
+            <ToolButton
+              label={translate("Redo")}
+              keys={modKeys("Z", true)}
               disabled={!history.canRedo}
               onClick={history.redo}
             >
               <Redo2 />
-            </Button>
+            </ToolButton>
+            <ToolButton
+              label={translate("Paste")}
+              keys={modKeys("V")}
+              onClick={pasteFromClipboard}
+            >
+              <ClipboardPaste />
+            </ToolButton>
+            <ToolButton
+              label={translate("Tidy up")}
+              keys="T"
+              disabled={graph.nodes.length === 0}
+              onClick={tidyUp}
+            >
+              <Network />
+            </ToolButton>
           </>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -345,6 +565,19 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
             </Button>
           </div>
           {!readOnly && (
+            <span
+              role="status"
+              className="flex items-center gap-1.5 text-sm text-muted-foreground empty:hidden"
+            >
+              {unsaved && (
+                <>
+                  <CircleDot aria-hidden="true" className="size-3.5 text-warning" />
+                  <Trans>Unsaved changes</Trans>
+                </>
+              )}
+            </span>
+          )}
+          {!readOnly && (
             <Button
               disabled={formContext.form.loading || !formContext.ready}
               onClick={() => formContext.onSubmit()}
@@ -361,25 +594,24 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
         onSelect={(id) => open(id, "frame")}
       />
 
-      {graph.nodes.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {readOnly
-            ? translate("This workflow has no node.")
-            : translate("Add a first node to start the workflow.")}
-        </p>
-      )}
-
       {mode === "steps" ? (
-        <WorkflowSteps
-          graph={graph}
-          ordered={ordered}
-          problems={problems}
-          statuses={statuses}
-          looks={looks}
-          selected={selected?.id}
-          onSelect={(id) => (id ? open(id) : setOpened(undefined))}
-          fields={fields}
-        />
+        graph.nodes.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center">
+            {empty}
+          </div>
+        ) : (
+          <WorkflowSteps
+            graph={graph}
+            ordered={ordered}
+            problems={problems}
+            statuses={statuses}
+            looks={looks}
+            selected={selected?.id}
+            onSelect={(id) => (id ? open(id) : setSelection({}))}
+            actions={readOnly ? undefined : stepActions}
+            fields={fields}
+          />
+        )
       ) : (
         <div ref={canvasArea} className="@container/workflow relative">
           <WorkflowCanvas
@@ -388,26 +620,44 @@ function WorkflowEditor({ options }: { options: WorkflowViewOptions }) {
             problems={problems}
             statuses={statuses}
             looks={looks}
-            selected={selected?.id}
+            opened={selected?.id}
+            selection={selection}
+            selectedLink={link}
             cover={frame}
             readOnly={readOnly}
             className={options.canvasClassName}
-            onSelect={(id, byKeyboard) => {
-              if (id) open(id, byKeyboard ? "frame" : undefined)
-              else if (selected) close()
-            }}
-            onMove={(id, position, key) =>
-              change((current) => updateNode(current, id, { position }), key)
-            }
-            onConnect={actions.connect}
-            onRemove={actions.remove}
+            heightsRef={heights}
+            handle={canvas}
+            actions={canvasActions}
+            empty={empty}
           />
           {ownFrame && detail}
         </div>
       )}
       {/* Out of the graph, whose container would hold a fixed frame back. */}
       {mode === "graph" && !ownFrame && detail}
+      {warning}
     </div>
+  )
+}
+
+/** An icon of the toolbar, which says its name and its keys when pointed at. */
+function ToolButton({
+  label,
+  keys,
+  ...props
+}: { label: string; keys: string } & ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={`${label} (${keys})`}
+      // The last change undone, the focus stays there.
+      focusableWhenDisabled
+      className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+      {...props}
+    />
   )
 }
 

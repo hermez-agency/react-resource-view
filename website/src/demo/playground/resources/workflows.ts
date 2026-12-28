@@ -36,7 +36,7 @@ const NODES = [
     model: "Small",
     took: "4 s",
     status: "done",
-    position: { x: 304, y: 0 },
+    position: { x: 288, y: 0 },
   },
   {
     id: "topic",
@@ -48,7 +48,7 @@ const NODES = [
     ],
     took: "1 s",
     status: "done",
-    position: { x: 304, y: 184 },
+    position: { x: 288, y: 216 },
   },
   {
     id: "order",
@@ -59,7 +59,7 @@ const NODES = [
     model: "Small",
     took: "9 s",
     status: "done",
-    position: { x: 0, y: 368 },
+    position: { x: 0, y: 432 },
   },
   {
     id: "parcel",
@@ -69,7 +69,7 @@ const NODES = [
     tool: "delivery",
     model: "Small",
     status: "skipped",
-    position: { x: 304, y: 368 },
+    position: { x: 288, y: 432 },
   },
   {
     id: "help",
@@ -79,7 +79,7 @@ const NODES = [
     tool: "search",
     model: "Small",
     status: "skipped",
-    position: { x: 608, y: 368 },
+    position: { x: 576, y: 432 },
   },
   {
     id: "eligible",
@@ -87,7 +87,7 @@ const NODES = [
     text: "Can the order still be refunded?",
     took: "2 s",
     status: "done",
-    position: { x: 0, y: 552 },
+    position: { x: 0, y: 648 },
   },
   {
     id: "draft",
@@ -97,7 +97,7 @@ const NODES = [
     tool: "write",
     model: "Large",
     status: "running",
-    position: { x: -152, y: 736 },
+    position: { x: -144, y: 864 },
   },
   {
     id: "refuse",
@@ -107,7 +107,7 @@ const NODES = [
     tool: "write",
     model: "Large",
     status: "skipped",
-    position: { x: 152, y: 736 },
+    position: { x: 144, y: 864 },
   },
   {
     id: "send",
@@ -117,7 +117,7 @@ const NODES = [
     tool: "send",
     model: "Small",
     status: "pending",
-    position: { x: 304, y: 920 },
+    position: { x: 288, y: 1080 },
   },
 ]
 
@@ -135,6 +135,58 @@ const EDGES = [
   { id: "11", source: "help", target: "send", output: "next" },
 ]
 
+/**
+ * A larger one, as an API would send it: no position, the view arranges the
+ * nodes. It is long enough to have a mini-map.
+ */
+const NEWSLETTER_NODES = [
+  { id: "ideas", type: "prompt", title: "Collect the ideas", tool: "inbox" },
+  { id: "sort", type: "prompt", title: "Sort them by subject", tool: "search" },
+  { id: "enough", type: "if", text: "Are there three good subjects?" },
+  { id: "ask", type: "prompt", title: "Ask the team for more", tool: "send" },
+  {
+    id: "kind",
+    type: "switch",
+    text: "What is the main subject?",
+    outputs: [
+      { id: "product", label: "Product" },
+      { id: "story", label: "Story" },
+      { id: "event", label: "Event" },
+    ],
+  },
+  { id: "product", type: "prompt", title: "List what changed", tool: "orders" },
+  { id: "story", type: "prompt", title: "Prepare the interview", tool: "inbox" },
+  { id: "event", type: "prompt", title: "Check date and place", tool: "delivery" },
+  { id: "news", type: "prompt", title: "Pick the news of the month", tool: "search" },
+  { id: "shots", type: "prompt", title: "Choose the pictures", tool: "search" },
+  { id: "draft", type: "prompt", title: "Write the newsletter", tool: "write" },
+  { id: "good", type: "if", text: "Is it clear and short enough?" },
+  { id: "shorten", type: "prompt", title: "Shorten it", tool: "write" },
+  { id: "translate", type: "prompt", title: "Translate it", tool: "write" },
+  { id: "send", type: "prompt", title: "Send it to the readers", tool: "send" },
+]
+
+const NEWSLETTER_LINKS = [
+  ["ideas", "sort"],
+  ["sort", "enough"],
+  ["enough", "kind", "yes"],
+  ["enough", "ask", "no"],
+  ["kind", "product", "product"],
+  ["kind", "story", "story"],
+  ["kind", "event", "event"],
+  ["kind", "news", "default"],
+  ["product", "shots"],
+  ["story", "draft"],
+  ["event", "draft"],
+  ["news", "draft"],
+  ["shots", "draft"],
+  ["draft", "good"],
+  ["good", "translate", "yes"],
+  ["good", "shorten", "no"],
+  ["shorten", "translate"],
+  ["translate", "send"],
+]
+
 const EXAMPLES = [
   { id: "1", name: "Answer a customer", nodes: NODES, edges: EDGES },
   // The same one before any execution: no status, nothing timed.
@@ -143,6 +195,17 @@ const EXAMPLES = [
     name: "Answer a customer (template)",
     nodes: NODES.map(({ status: _status, took: _took, ...node }) => node),
     edges: EDGES,
+  },
+  {
+    id: "3",
+    name: "Prepare the newsletter",
+    nodes: NEWSLETTER_NODES,
+    edges: NEWSLETTER_LINKS.map(([source, target, output = "next"], index) => ({
+      id: String(index + 1),
+      source,
+      target,
+      output,
+    })),
   },
 ]
 
@@ -153,7 +216,7 @@ function declare(view: FC) {
     storage: { type: "local", seed: EXAMPLES },
     fullWidth: true,
     description:
-      "Prompt, if and switch nodes linked into a graph. Open one, move and link its nodes, then save: it is one record of the resource.",
+      "Prompt, if and switch nodes linked into a graph. Open one, add a node with a “+”, tidy up, then save: it is one record of the resource.",
     form: { inputs: { name: { label: "Name", required: true } } },
     views: {
       list: {

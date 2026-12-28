@@ -170,26 +170,49 @@ function WorkflowDoc() {
 
       <H2 id="reader">What the reader can do</H2>
       <Ul>
-        <Li>Add, move, link, edit and delete nodes; undo and redo.</Li>
+        <Li>
+          Add a node with the “+” of a free output or of a link, or by letting a
+          link go in the empty: it is already linked.
+        </Li>
+        <Li>
+          Tidy the graph up in one go, from top to bottom, its branches side by
+          side; align nodes on the grid while moving them, or not.
+        </Li>
+        <Li>
+          Select several nodes (Shift + click, or a rectangle drawn with Shift) to
+          move, duplicate, copy or delete them together, and paste them in another
+          workflow, with the links between them and the fields of your own.
+        </Li>
+        <Li>
+          Select a link to delete it or lead it elsewhere; right-click a node or a
+          link for its menu. Every action is undone and redone in one step.
+        </Li>
         <Li>
           Click a node to open its detail over the right of the graph, which moves to
           keep the node visible; go to the one before or after; close with Escape.
         </Li>
         <Li>
-          Zoom (buttons, pinch, Ctrl + wheel), pan and centre the graph.
+          Zoom (buttons, pinch, Ctrl + wheel), pan and centre the graph; search a
+          node by its text; see a graph of 12 nodes or more whole in a mini-map.
         </Li>
         <Li>
-          With the keyboard, move the focused node with the arrows, open it with
-          Enter and remove it with Delete; every link is also a field of the node.
+          Do all of it from the keyboard: <C>?</C> lists the keys, which work while
+          the graph has the focus and never while a text is typed.
         </Li>
         <Li>
           Read and edit the workflow as an ordered list of steps, shown first on a
-          phone.
+          phone, where a step can be added, duplicated and moved.
         </Li>
       </Ul>
       <P>
         Isolated nodes, branches of an if or a switch leading nowhere, loops and
-        several starts are signalled, and never prevent saving.
+        several starts are signalled, and never prevent saving. Changes not saved
+        yet are said, and leaving the page or closing its dialog asks first.
+      </P>
+      <P>
+        In <C>read</C>, only moving the view, the zoom, the mini-map and the search
+        are left. The “+”, tidying up, selecting several nodes, copying, the search
+        and the mini-map are available from version 2.9.0.
       </P>
 
       <H2 id="execution">Showing an execution</H2>

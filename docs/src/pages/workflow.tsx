@@ -39,15 +39,75 @@ const workflowResource = createViewResource("workflow", {
             the node.
           </p>
           <p>
-            Drag a node to move it, drag from one of its outputs to another node to
-            link them — or click the output, then the node. With the keyboard, the
-            arrows move the focused node, Enter opens it and Delete removes it; every
-            link is also a field of the node, in its detail and in the list of steps,
-            which is what a phone shows first.
-          </p>
-          <p>
             Isolated nodes, branches of an if or a switch leading nowhere, loops and
             several starts are signalled, and never prevent saving.
+          </p>
+        </Section>
+
+        <Section
+          title="Editing the graph"
+          intro="A “+” on every free output and in the middle of every link adds a node there, already linked. Every action is undone and redone in one step."
+        >
+          <ul>
+            <li>
+              <strong>Add.</strong> The “+” offers a prompt, an if or a switch; on a
+              link, the node goes in between. A link let go in the empty creates the
+              node there. An empty workflow asks for its first step.
+            </li>
+            <li>
+              <strong>Arrange.</strong> “Tidy up” lays the graph out from top to
+              bottom, its branches side by side; it is also how nodes received
+              without a position are placed. A node moves along the grid, which its
+              button turns off.
+            </li>
+            <li>
+              <strong>Several nodes.</strong> Shift with a click, or a rectangle
+              drawn with Shift, selects them; they are then moved, duplicated, copied
+              and deleted together.
+            </li>
+            <li>
+              <strong>Copy.</strong> Copied nodes keep the links between them and the
+              fields the view does not know, and are pasted in the same workflow, in
+              another one or in another tab. A copy has its own identifiers, and no{" "}
+              <code>status</code>.
+            </li>
+            <li>
+              <strong>Links.</strong> Click a link to select it, then delete it or
+              drag its end to another node. Nodes and links have a menu on a right
+              click.
+            </li>
+            <li>
+              <strong>Find your way.</strong> A search goes to a node by its text;
+              from {MAP_FROM} nodes on, a mini-map shows the whole graph.
+            </li>
+          </ul>
+          <p>
+            The keys below work while the graph has the focus, and never while a text
+            is typed. In <code>read</code>, only those that move the view and the
+            search are left. A phone shows the workflow as a list of steps first,
+            where a step can also be added, duplicated and moved.
+          </p>
+          <div className="not-prose my-4 overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-sm">
+              <tbody>
+                {KEYS.map(([keys, does]) => (
+                  <tr key={keys} className="border-b border-border last:border-b-0">
+                    <th
+                      scope="row"
+                      className="px-4 py-2 text-left font-medium whitespace-nowrap"
+                    >
+                      {keys}
+                    </th>
+                    <td className="px-4 py-2 text-muted-foreground">{does}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Changes not saved yet are said next to “Save”. Following a link of the
+            page, going back, closing the dialog the workflow is in or the tab asks
+            first.
           </p>
         </Section>
 
@@ -111,6 +171,26 @@ const workflowResource = createViewResource("workflow", {
     ),
   },
 })
+
+/** The size from which a graph has a mini-map. */
+const MAP_FROM = 12
+
+const KEYS = [
+  ["A", "Add a node after the focused one; on a “+”, there"],
+  ["Enter, Shift + Enter", "Open the node, or add it to the selection"],
+  ["Arrows", "Move the focused node or the selection; else, the view"],
+  ["Ctrl + A", "Select every node"],
+  ["Ctrl + D", "Duplicate"],
+  ["Ctrl + C, X, V", "Copy, cut and paste"],
+  ["Delete", "Delete the nodes, or the link whose “+” is focused"],
+  ["R", "Lead that link to another node"],
+  ["Ctrl + Z, Ctrl + Shift + Z", "Undo, redo"],
+  ["T, G", "Tidy up; align on the grid or not"],
+  ["/, M", "Search a node; show or hide the mini-map"],
+  ["+, −, 0", "Zoom in, zoom out, centre the graph"],
+  ["Shift + F10", "The menu of the node or of the link"],
+  ["?", "The list of these keys"],
+]
 
 const declaration = `import { createViewResource, workflowView } from "react-resource-view"
 

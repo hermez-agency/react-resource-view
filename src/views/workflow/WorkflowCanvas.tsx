@@ -1,76 +1,148 @@
 import {
+  Fragment,
   KeyboardEvent,
+  MouseEvent,
   PointerEvent,
+  ReactNode,
+  RefObject,
+  useCallback,
   useEffect,
-  useLayoutEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
 } from "react"
-import { Maximize, Minus, Plus } from "lucide-react"
+import {
+  CircleQuestionMark,
+  Copy,
+  CopyPlus,
+  Magnet,
+  Map as MapIcon,
+  Maximize,
+  Minus,
+  PanelRightOpen,
+  Plus,
+  Scissors,
+  Search,
+  SquareDashedMousePointer,
+  Trash2,
+  Waypoints,
+} from "lucide-react"
 import { translate, Trans } from "react-mini-i18n"
 import { cn } from "@/ui/cn"
 import { Button } from "@/ui/button"
+import { useIsMobile } from "@/internal/browser/useIsMobile"
 import {
   edgeFrom,
   Graph,
+  GraphEdge,
   GraphNode,
   GraphProblems,
-  inputAnchor,
-  NODE_HEIGHT,
-  nodeWidth,
+  GRID,
+  NodeHeights,
   outputAnchor,
   outputsOf,
+  snapToGrid,
   WorkflowNodeStatus,
+  WorkflowNodeType,
   WorkflowPosition,
 } from "@/views/workflow/workflowGraph"
+import { linkStates, roundedPath, routeLink } from "@/views/workflow/workflowLinks"
 import {
-  LinkState,
-  linkStates,
-  roundedPath,
-  routeLink,
-} from "@/views/workflow/workflowLinks"
-import { NodeLook, nodeProblems, SOLID_POPOVER } from "@/views/workflow/nodeText"
+  NodeLook,
+  nodeProblems,
+  outputLabel,
+  SOLID_POPOVER,
+} from "@/views/workflow/nodeText"
+import { useClipboardKeys } from "@/views/workflow/useClipboard"
 import { useNodeHeights } from "@/views/workflow/useNodeHeights"
-import { WorkflowNodeCard } from "@/views/workflow/WorkflowNodeCard"
+import { useLinkRoutes } from "@/views/workflow/useLinkRoutes"
+import { useStoredFlag } from "@/views/workflow/useStoredFlag"
+import {
+  boundsOf,
+  boxOf,
+  MIN_ZOOM,
+  READABLE_ZOOM,
+  useGridStyle,
+  useViewport,
+  Viewport,
+  zoomed,
+} from "@/views/workflow/useViewport"
+import {
+  INSERT_GAP,
+  InsertPlace,
+  WorkflowInsertButton,
+  WorkflowLinks,
+} from "@/views/workflow/WorkflowLinks"
+import {
+  nodeTypeEntries,
+  WorkflowMenu,
+  WorkflowMenuState,
+} from "@/views/workflow/WorkflowMenu"
+import { MAP_FROM, WorkflowMiniMap } from "@/views/workflow/WorkflowMiniMap"
+import { CardOutput, WorkflowNodeCard } from "@/views/workflow/WorkflowNodeCard"
+import { WorkflowSearch } from "@/views/workflow/WorkflowSearch"
+import { WorkflowSelectionBar } from "@/views/workflow/WorkflowSelectionBar"
+import {
+  commandOf,
+  isTyping,
+  modKeys,
+  WorkflowCommand,
+  WorkflowShortcuts,
+} from "@/views/workflow/WorkflowShortcuts"
 
-const MIN_ZOOM = 0.25
-const MAX_ZOOM = 2
-/** The graph opens no smaller than this: its texts are there to be read. */
-const READABLE_ZOOM = 0.75
-const PADDING = 32
-/** The space between two dots of the background, at 100 %. */
-const GRID = 24
 /** How far a pointer goes before a press becomes a drag. */
 const DRAG_THRESHOLD = 4
-const STEP = 16
-
-interface Viewport {
-  x: number
-  y: number
-  zoom: number
-  /** Moved by the view rather than by hand: it slides there. */
-  glide?: boolean
-}
-
-/** A part of the canvas, in its own pixels. */
-interface Area {
-  x: number
-  y: number
-  width: number
-  height: number
-}
+/** How far an arrow moves the view, in pixels. */
+const PAN_STEP = 60
 
 interface Link {
   source: string
   output: string
 }
 
+/** Where a new node goes: after an output, at a point of the graph, or both. */
+export interface NewNodePlace {
+  after?: Link
+  at?: WorkflowPosition
+}
+
 type Drag =
   | { kind: "pan"; from: WorkflowPosition; origin: Viewport }
-  | { kind: "node"; from: WorkflowPosition; id: string; origin: WorkflowPosition }
+  | { kind: "nodes"; from: WorkflowPosition; node: GraphNode; ids: string[] }
   | { kind: "link"; from: WorkflowPosition; link: Link }
+  | { kind: "area"; from: WorkflowPosition }
   | { kind: "pinch"; distance: number; middle: WorkflowPosition; origin: Viewport }
+
+/** What the graph changes in the workflow, each one step of its history. */
+export interface CanvasActions {
+  /** `byKeyboard`: chosen without a pointer. */
+  open: (id: string, byKeyboard?: boolean) => void
+  /** Selects several nodes, or one without opening it. */
+  select: (ids: string[]) => void
+  selectLink: (id?: string) => void
+  clear: () => void
+  add: (type: WorkflowNodeType, place: NewNodePlace) => void
+  move: (ids: string[], by: WorkflowPosition, key?: string) => void
+  connect: (source: string, output: string, target: string) => void
+  remove: (ids: string[]) => void
+  removeLink: (id: string) => void
+  duplicate: (ids: string[]) => void
+  copy: (ids: string[]) => Graph
+  paste: (nodes: Graph) => void
+  tidy: () => void
+}
+
+/** What the toolbar asks the canvas. */
+export interface CanvasHandle {
+  focus: () => void
+  /** Brings the whole graph on screen, once drawn. */
+  frame: () => void
+  /** Brings nodes on screen, once drawn, the focus on the first one. */
+  show: (ids: string[]) => void
+  /** The middle of what is seen of the graph. */
+  center: () => WorkflowPosition
+}
 
 interface Props {
   graph: Graph
@@ -78,319 +150,371 @@ interface Props {
   problems: GraphProblems
   statuses: Record<string, WorkflowNodeStatus>
   looks: Record<string, NodeLook>
-  selected?: string
-  /** What covers the canvas while a node is selected, which stays beside it. */
+  /** The node whose detail is shown. */
+  opened?: string
+  /** The nodes selected together, none of them open. */
+  selection: string[]
+  /** The link selected. */
+  selectedLink?: string
+  /** What covers the canvas while a node is open, which stays beside it. */
   cover?: HTMLElement | null
   readOnly: boolean
   className?: string
-  /** `byKeyboard`: chosen without a pointer. */
-  onSelect: (id?: string, byKeyboard?: boolean) => void
-  onMove: (id: string, position: WorkflowPosition, key?: string) => void
-  onConnect: (source: string, output: string, target: string) => void
-  onRemove: (id: string) => void
+  /** The height nodes are drawn at, for whoever places others. */
+  heightsRef: RefObject<NodeHeights>
+  handle: RefObject<CanvasHandle | null>
+  actions: CanvasActions
+  /** What an empty workflow says, in the middle. */
+  empty: ReactNode
 }
 
-const LINK_STATES: Record<LinkState, string> = {
-  taken: "text-success",
-  active: "text-info",
-  ignored: "text-muted-foreground/45",
-}
-
-const clampZoom = (zoom: number) => Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM)
-
-/** `viewport` at another zoom, the point `at` of the canvas staying put. */
-function zoomed(viewport: Viewport, zoom: number, at: WorkflowPosition): Viewport {
-  const next = clampZoom(zoom)
-  const ratio = next / viewport.zoom
-
-  return {
-    x: at.x - (at.x - viewport.x) * ratio,
-    y: at.y - (at.y - viewport.y) * ratio,
-    zoom: next,
-  }
-}
-
-/** The largest part of the canvas that `cover` leaves in sight. */
-function areaBeside(canvas: HTMLElement, cover?: HTMLElement | null): Area {
-  const width = canvas.clientWidth
-  const height = canvas.clientHeight
-  const whole = { x: 0, y: 0, width, height }
-  if (!cover) return whole
-  const box = canvas.getBoundingClientRect()
-  const over = cover.getBoundingClientRect()
-  const left = Math.max(over.left - box.left, 0)
-  const top = Math.max(over.top - box.top, 0)
-  const right = Math.min(over.right - box.left, width)
-  const bottom = Math.min(over.bottom - box.top, height)
-  if (left >= right || top >= bottom) return whole
-  const largest = [
-    { x: 0, y: 0, width: left, height },
-    { x: right, y: 0, width: width - right, height },
-    { x: 0, y: 0, width, height: top },
-    { x: 0, y: bottom, width, height: height - bottom },
-  ].reduce((best, area) =>
-    area.width * area.height > best.width * best.height ? area : best
-  )
-
-  return largest.width * largest.height > 0 ? largest : whole
-}
-
-/** How far to move `start`–`end` to bring it between `min` and `max`. */
-function shift(start: number, end: number, min: number, max: number): number {
-  if (start < min || end - start > max - min) return min - start
-
-  return end > max ? max - end : 0
-}
-
-/** The graph drawn: moved and zoomed, its nodes dragged and linked. */
+/** The graph drawn: moved and zoomed, its nodes added, dragged and linked. */
 export function WorkflowCanvas({
   graph,
   ordered,
   problems,
   statuses,
   looks,
-  selected,
+  opened,
+  selection,
+  selectedLink,
   cover,
   readOnly,
   className,
-  onSelect,
-  onMove,
-  onConnect,
-  onRemove,
+  heightsRef,
+  handle,
+  actions,
+  empty,
 }: Props) {
   const canvas = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
   const heights = useNodeHeights(layer, graph.nodes)
-  /** Moved or zoomed by the reader: the view no longer frames the graph itself. */
-  const touched = useRef(false)
-  /** Framed once, its nodes measured: a node being read then keeps the view. */
-  const framed = useRef(false)
-  const [viewport, setViewport] = useState<Viewport>({
-    x: PADDING,
-    y: PADDING,
-    zoom: 1,
-  })
+  heightsRef.current = heights
   const pointers = useRef(new Map<number, WorkflowPosition>())
   const drag = useRef<Drag>(null)
   const dragged = useRef(false)
-  const [moving, setMoving] = useState<{ id: string } & WorkflowPosition>()
+  const [moving, setMoving] = useState<{ ids: string[]; by: WorkflowPosition }>()
+  /** The rectangle being drawn, in pixels of the canvas, and what it holds. */
+  const [area, setArea] = useState<{
+    from: WorkflowPosition
+    to: WorkflowPosition
+    ids: string[]
+  }>()
   /** The output being linked: dragged from, or picked and waiting for a node. */
   const [linking, setLinking] = useState<Link>()
   const [pointer, setPointer] = useState<WorkflowPosition>()
+  const [menu, setMenu] = useState<WorkflowMenuState>()
+  /** The link whose "+" has the focus. */
+  const [focusedLink, setFocusedLink] = useState<string>()
+  const [searching, setSearching] = useState(false)
+  const [helping, setHelping] = useState(false)
+  const [snaps, toggleSnap] = useStoredFlag("snap", true)
+  const [showsMap, toggleMap] = useStoredFlag("map", !useIsMobile())
+
+  const view = useViewport({
+    canvas,
+    nodes: graph.nodes,
+    ordered,
+    heights,
+    statuses,
+    opened,
+    cover,
+    isHeld: () => pointers.current.size > 0,
+  })
+  const { viewport, setViewport, touched } = view
 
   const nodes = useMemo(
     () =>
-      graph.nodes.map((node) =>
-        node.id === moving?.id
-          ? { ...node, position: { x: moving.x, y: moving.y } }
-          : node
-      ),
+      moving
+        ? graph.nodes.map((node) =>
+            moving.ids.includes(node.id)
+              ? {
+                  ...node,
+                  position: {
+                    x: node.position.x + moving.by.x,
+                    y: node.position.y + moving.by.y,
+                  },
+                }
+              : node
+          )
+        : graph.nodes,
     [graph.nodes, moving]
   )
   const byId = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes])
-  const heightOf = (id: string) => heights[id] ?? NODE_HEIGHT
+  const states = useMemo(() => linkStates(graph, statuses), [graph, statuses])
+  const routes = useLinkRoutes(graph.edges, graph.nodes, nodes, moving?.ids, heights)
+  const highlighted = useMemo(
+    () =>
+      area
+        ? [...new Set([...selection, ...area.ids])]
+        : opened
+          ? [opened]
+          : selection,
+    [area, opened, selection]
+  )
+  const link = graph.edges.find((edge) => edge.id === (focusedLink ?? selectedLink))
+  const numberOf = useMemo(
+    () => new Map(ordered.map((node, index) => [node.id, index + 1])),
+    [ordered]
+  )
+  const cards = useMemo(
+    () =>
+      new Map(
+        graph.nodes.map((node) => [
+          node.id,
+          {
+            warnings: nodeProblems(node, problems),
+            outputs: outputsOf(node).map((output): CardOutput => {
+              const edge = edgeFrom(graph, node.id, output)
 
-  const states = linkStates(graph, statuses)
-  const paths = useMemo(() => {
-    const boxes = nodes.map((node) => ({
-      left: node.position.x,
-      top: node.position.y,
-      right: node.position.x + nodeWidth(node),
-      bottom: node.position.y + (heights[node.id] ?? NODE_HEIGHT),
-    }))
+              return {
+                id: output,
+                linked: !!edge,
+                state: edge && states[edge.id],
+                picked: linking?.source === node.id && linking.output === output,
+              }
+            }),
+          },
+        ])
+      ),
+    [graph, problems, states, linking]
+  )
 
-    return Object.fromEntries(
-      graph.edges.flatMap((edge) => {
-        const source = byId.get(edge.source)
-        const target = byId.get(edge.target)
-        if (!source || !target) return []
-        const from = outputAnchor(source, edge.output, heights[source.id])
-        const to = inputAnchor(target)
-        // The links of a node turning the same way do not share one line.
-        const outputs = outputsOf(source)
-        const index = outputs.indexOf(edge.output)
-        const lane =
-          (to.x < from.x ? index : outputs.length - 1 - index) -
-          (outputs.length - 1) / 2
+  /** Where a node can be added, after each node. */
+  const places = useMemo(() => {
+    const all = new Map<string, InsertPlace[]>()
+    if (readOnly) return all
+    for (const node of nodes) {
+      const number = numberOf.get(node.id)
+      const own = outputsOf(node).flatMap((output): InsertPlace[] => {
+        const edge = edgeFrom(graph, node.id, output)
+        if (edge) {
+          return routes[edge.id]
+            ? [
+                {
+                  source: node.id,
+                  output,
+                  edge: edge.id,
+                  at: routes[edge.id].middle,
+                  label: translate(
+                    "Insert a node between steps {{from}} and {{to}}",
+                    {
+                      from: number,
+                      to: numberOf.get(edge.target),
+                    }
+                  ),
+                },
+              ]
+            : []
+        }
+        const { x, y } = outputAnchor(node, output, heights[node.id])
 
-        return [[edge.id, roundedPath(routeLink(from, to, boxes, lane))]]
+        return [
+          {
+            source: node.id,
+            output,
+            at: { x, y: y + INSERT_GAP },
+            label: translate("Add a node after “{{output}}” of step {{number}}", {
+              output: outputLabel(node, output),
+              number,
+            }),
+          },
+        ]
       })
-    )
-  }, [graph.edges, nodes, byId, heights])
+      all.set(node.id, own)
+    }
+
+    return all
+  }, [readOnly, nodes, graph, routes, heights, numberOf])
 
   const local = (event: { clientX: number; clientY: number }) => {
     const box = canvas.current!.getBoundingClientRect()
 
     return { x: event.clientX - box.left, y: event.clientY - box.top }
   }
+  const toGraph = ({ x, y }: WorkflowPosition) => ({
+    x: (x - viewport.x) / viewport.zoom,
+    y: (y - viewport.y) / viewport.zoom,
+  })
+  const elementOf = (id: string) =>
+    Array.from(
+      layer.current?.querySelectorAll<HTMLElement>("[data-node-id]") ?? []
+    ).find((element) => element.dataset.nodeId === id)
+  const focusCanvas = () => canvas.current?.focus({ preventScroll: true })
 
   const stopLinking = () => {
     setLinking(undefined)
     setPointer(undefined)
   }
 
-  /** The whole graph on screen — or, not to go under `minZoom`, where it starts. */
-  const frameGraph = (minZoom: number, glide: boolean) => {
-    const element = canvas.current
-    if (!element?.clientWidth || graph.nodes.length === 0) return
-    const area = areaBeside(element, cover)
-    const left = Math.min(...graph.nodes.map((node) => node.position.x))
-    const top = Math.min(...graph.nodes.map((node) => node.position.y))
-    const right = Math.max(
-      ...graph.nodes.map((node) => node.position.x + nodeWidth(node))
-    )
-    const bottom = Math.max(
-      ...graph.nodes.map((node) => node.position.y + heightOf(node.id))
-    )
-    const zoom = clampZoom(
-      Math.max(
-        minZoom,
-        Math.min(
-          1,
-          (area.width - 2 * PADDING) / (right - left),
-          (area.height - 2 * PADDING) / (bottom - top)
-        )
-      )
-    )
-    // Opens on the node being read, else on the one an execution is running.
-    const [first] = ordered
-    const { position, ...anchor } =
-      byId.get(selected ?? "") ??
-      ordered.find((node) => statuses[node.id] === "running") ??
-      first
-    const middle = {
-      x: position.x + nodeWidth(anchor) / 2,
-      y: position.y + heightOf(anchor.id) / 2,
-    }
-    /** Centred when it fits; else around the anchor, without empty space. */
-    const place = (
-      start: number,
-      size: number,
-      from: number,
-      to: number,
-      at: number
-    ) =>
-      (to - from) * zoom <= size - 2 * PADDING
-        ? start + (size - (to - from) * zoom) / 2 - from * zoom
-        : Math.min(
-            Math.max(
-              start + size / 2 - at * zoom,
-              start + size - PADDING - to * zoom
-            ),
-            start + PADDING - from * zoom
-          )
+  /** What an action is about: what is selected, else what has the focus. */
+  const targetsOf = (id?: string) =>
+    selection.length > 0 ? selection : id ? [id] : opened ? [opened] : []
 
-    setViewport({
-      zoom,
-      glide,
-      x: place(area.x, area.width, left, right, middle.x),
-      y: place(area.y, area.height, top, bottom, middle.y),
+  const search = () => setSearching(true)
+
+  /* ---------------------------------------------------------------------- */
+  /* Menus                                                                  */
+  /* ---------------------------------------------------------------------- */
+
+  const openAddMenu = (anchor: WorkflowMenuState["anchor"], place: NewNodePlace) =>
+    setMenu({
+      anchor,
+      label: translate("Add a node"),
+      groups: [{ entries: nodeTypeEntries((type) => actions.add(type, place)) }],
+    })
+
+  /** Adds after a node: on its first free output, else in the way of its first. */
+  const addAfter = (node: GraphNode): NewNodePlace => {
+    const outputs = outputsOf(node)
+    const output = outputs.find((id) => !edgeFrom(graph, node.id, id)) ?? outputs[0]
+
+    return { after: { source: node.id, output } }
+  }
+
+  const rewire = (edge: GraphEdge) => {
+    setPointer(undefined)
+    setLinking({ source: edge.source, output: edge.output })
+  }
+
+  const selectionActions = (ids: string[]) => [
+    {
+      label: translate("Duplicate"),
+      icon: CopyPlus,
+      keys: modKeys("D"),
+      run: () => actions.duplicate(ids),
+    },
+    {
+      label: translate("Copy"),
+      icon: Copy,
+      keys: modKeys("C"),
+      run: () => void actions.copy(ids),
+    },
+    {
+      label: translate("Cut"),
+      icon: Scissors,
+      keys: modKeys("X"),
+      run: () => {
+        actions.copy(ids)
+        actions.remove(ids)
+      },
+    },
+    {
+      label: translate("Delete"),
+      icon: Trash2,
+      keys: translate("Del"),
+      destructive: true,
+      run: () => actions.remove(ids),
+    },
+  ]
+
+  const linkActions = (edge: GraphEdge) => [
+    {
+      label: translate("Change where it leads"),
+      icon: Waypoints,
+      keys: "R",
+      run: () => {
+        rewire(edge)
+        focusCanvas()
+      },
+    },
+    {
+      label: translate("Delete the link"),
+      icon: Trash2,
+      keys: translate("Del"),
+      destructive: true,
+      run: () => actions.removeLink(edge.id),
+    },
+  ]
+
+  const openNodeMenu = (anchor: WorkflowMenuState["anchor"], node: GraphNode) => {
+    const several = selection.length > 1 && selection.includes(node.id)
+    if (several) {
+      setMenu({
+        anchor,
+        label: translate("{{count}} selected", { count: selection.length }),
+        groups: [{ entries: selectionActions(selection) }],
+      })
+      return
+    }
+    const isSelected = selection.includes(node.id)
+    setMenu({
+      anchor,
+      label: translate("Actions"),
+      groups: [
+        {
+          entries: [
+            {
+              label: translate("Open"),
+              icon: PanelRightOpen,
+              keys: translate("Enter"),
+              run: () => actions.open(node.id, true),
+            },
+            {
+              label: isSelected
+                ? translate("Remove from the selection")
+                : translate("Add to the selection"),
+              icon: SquareDashedMousePointer,
+              keys: `${translate("Shift")} + ${translate("Enter")}`,
+              run: () => toggle(node.id),
+            },
+          ],
+        },
+        {
+          label: translate("Add a node after"),
+          entries: nodeTypeEntries((type) => actions.add(type, addAfter(node))),
+        },
+        { entries: selectionActions([node.id]) },
+      ],
     })
   }
 
-  /** Brings a node beside what covers the canvas, moving as little as it takes. */
-  const reveal = (id: string) => {
-    const element = canvas.current
-    const node = byId.get(id)
-    if (!element?.clientWidth || !node || pointers.current.size > 0) return
-    const area = areaBeside(element, cover)
-    setViewport((current) => {
-      const left = node.position.x * current.zoom + current.x
-      const top = node.position.y * current.zoom + current.y
-      const margin = PADDING / 2
-      const dx = shift(
-        left,
-        left + nodeWidth(node) * current.zoom,
-        area.x + margin,
-        area.x + area.width - margin
-      )
-      const dy = shift(
-        top,
-        // The names of its outputs hang below it.
-        top + (heightOf(id) + 12) * current.zoom,
-        area.y + margin,
-        area.y + area.height - margin
-      )
-      if (dx === 0 && dy === 0) return current
-
-      return { ...current, x: current.x + dx, y: current.y + dy, glide: true }
+  const openLinkMenu = (anchor: WorkflowMenuState["anchor"], edge: GraphEdge) =>
+    setMenu({
+      anchor,
+      label: translate("Actions"),
+      groups: [
+        {
+          label: translate("Insert a node"),
+          entries: nodeTypeEntries((type) => actions.add(type, { after: edge })),
+        },
+        { entries: linkActions(edge) },
+      ],
     })
+
+  const handleContextMenu = (event: MouseEvent) => {
+    const target = event.target as HTMLElement
+    // A link of the application's has the browser's menu.
+    if (readOnly || !canvas.current?.contains(target)) return
+    if (target.closest("a[href], input, textarea")) return
+    const held = target.closest<HTMLElement>("[data-edge-id], [data-node-id]")
+    if (!held) return
+    const box = target.getBoundingClientRect()
+    // Asked from the keyboard, the event comes from nowhere in particular.
+    const anchor =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom &&
+      event.button === 2
+        ? { x: event.clientX, y: event.clientY }
+        : held
+    const edge = graph.edges.find((other) => other.id === held.dataset.edgeId)
+    const node = byId.get(held.dataset.nodeId ?? "")
+    if (!edge && !node) return
+    event.preventDefault()
+    stopLinking()
+    if (edge) {
+      actions.selectLink(edge.id)
+      openLinkMenu(anchor, edge)
+    } else if (node) {
+      openNodeMenu(anchor, node)
+    }
   }
 
-  // What the listeners below call, as of the last render.
-  const settle = () => {
-    if (!touched.current && !(selected && framed.current)) {
-      frameGraph(READABLE_ZOOM, false)
-      framed.current = Object.keys(heights).length > 0
-    }
-    if (selected) reveal(selected)
-  }
-  const latest = useRef({ reveal, settle })
-  latest.current = { reveal, settle }
-
-  // Framed when first drawn, once its nodes are measured, then left where the
-  // reader puts it: only the node being read is kept on screen.
-  useLayoutEffect(() => latest.current.settle(), [heights])
-
-  useEffect(() => {
-    const element = canvas.current
-    if (!element || typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(() => latest.current.settle())
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!selected) return
-    latest.current.reveal(selected)
-    if (!cover) return
-    // A frame that slides in covers its place only once arrived.
-    const arrived = (event: Event) => {
-      if (event.target === cover) latest.current.reveal(selected)
-    }
-    cover.addEventListener("transitionend", arrived)
-    cover.addEventListener("animationend", arrived)
-    return () => {
-      cover.removeEventListener("transitionend", arrived)
-      cover.removeEventListener("animationend", arrived)
-    }
-  }, [selected, cover])
-
-  // Listened to by hand: React's wheel listener cannot keep the page from
-  // scrolling.
-  useEffect(() => {
-    const element = canvas.current
-    if (!element) return
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault()
-      touched.current = true
-      const at = local(event)
-      setViewport((current) =>
-        event.ctrlKey || event.metaKey
-          ? zoomed(current, current.zoom * Math.exp(-event.deltaY / 200), at)
-          : {
-              ...current,
-              x: current.x - event.deltaX,
-              y: current.y - event.deltaY,
-              glide: false,
-            }
-      )
-    }
-    element.addEventListener("wheel", onWheel, { passive: false })
-    return () => element.removeEventListener("wheel", onWheel)
-  }, [])
-
-  const zoomBy = (factor: number) => {
-    touched.current = true
-    const area = areaBeside(canvas.current!, cover)
-    setViewport((current) => ({
-      ...zoomed(current, current.zoom * factor, {
-        x: area.x + area.width / 2,
-        y: area.y + area.height / 2,
-      }),
-      glide: true,
-    }))
-  }
+  /* ---------------------------------------------------------------------- */
+  /* Pointers                                                               */
+  /* ---------------------------------------------------------------------- */
 
   const pinchState = () => {
     const [a, b] = [...pointers.current.values()]
@@ -403,7 +527,8 @@ export function WorkflowCanvas({
 
   const handlePointerDown = (event: PointerEvent) => {
     const target = event.target as HTMLElement
-    if (event.button !== 0 || target.closest("[data-canvas-controls]")) return
+    if (event.button !== 0 || !canvas.current?.contains(target)) return
+    if (target.closest("[data-canvas-controls]")) return
     const from = local(event)
     // No other pointer is down: one released out of sight is forgotten.
     if (event.isPrimary) pointers.current.clear()
@@ -412,17 +537,26 @@ export function WorkflowCanvas({
 
     if (pointers.current.size === 2) {
       setMoving(undefined)
+      setArea(undefined)
       drag.current = { kind: "pinch", ...pinchState(), origin: viewport }
       return
     }
 
     const id = target.closest<HTMLElement>("[data-node-id]")?.dataset.nodeId
     const output = target.closest<HTMLElement>("[data-output]")?.dataset.output
+    const rewired = target.closest("[data-rewire]")
     const node = id ? byId.get(id) : undefined
-    if (node && output && !readOnly) {
+    if (readOnly) {
+      drag.current = { kind: "pan", from, origin: viewport }
+    } else if (rewired && link) {
+      drag.current = { kind: "link", from, link }
+    } else if (node && output) {
       drag.current = { kind: "link", from, link: { source: node.id, output } }
-    } else if (node && !readOnly) {
-      drag.current = { kind: "node", from, id: node.id, origin: node.position }
+    } else if (node) {
+      const ids = selection.includes(node.id) ? selection : [node.id]
+      drag.current = { kind: "nodes", from, node, ids }
+    } else if (event.shiftKey) {
+      drag.current = { kind: "area", from }
     } else {
       drag.current = { kind: "pan", from, origin: viewport }
     }
@@ -433,7 +567,7 @@ export function WorkflowCanvas({
     const current = drag.current
     // An output picked without dragging: its link follows the mouse.
     if (!current) {
-      if (linking) setPointer(at)
+      if (linking && !menu) setPointer(at)
       return
     }
     // The button was let go outside the canvas, before the pointer was captured.
@@ -479,12 +613,33 @@ export function WorkflowCanvas({
         y: current.origin.y + dy,
         glide: false,
       })
-    } else if (current.kind === "node") {
-      setMoving({
-        id: current.id,
-        x: Math.round(current.origin.x + dx / viewport.zoom),
-        y: Math.round(current.origin.y + dy / viewport.zoom),
-      })
+    } else if (current.kind === "nodes") {
+      const { node, ids } = current
+      const wanted = {
+        x: Math.round(node.position.x + dx / viewport.zoom),
+        y: Math.round(node.position.y + dy / viewport.zoom),
+      }
+      const { x, y } = snaps ? snapToGrid(node, wanted) : wanted
+      const by = { x: x - node.position.x, y: y - node.position.y }
+      // From one line of the grid to the next, there is nothing to draw.
+      setMoving((last) =>
+        last?.by.x === by.x && last.by.y === by.y ? last : { ids, by }
+      )
+    } else if (current.kind === "area") {
+      const [a, b] = [toGraph(current.from), toGraph(at)]
+      const ids = graph.nodes
+        .filter((node) => {
+          const box = boxOf(node, heights)
+
+          return (
+            box.left < Math.max(a.x, b.x) &&
+            box.right > Math.min(a.x, b.x) &&
+            box.top < Math.max(a.y, b.y) &&
+            box.bottom > Math.min(a.y, b.y)
+          )
+        })
+        .map((node) => node.id)
+      setArea({ from: current.from, to: at, ids })
     } else {
       setLinking(current.link)
       setPointer(at)
@@ -496,100 +651,358 @@ export function WorkflowCanvas({
     const current = drag.current
     drag.current = null
     if (!current || !dragged.current) return
+    const cancelled = event.type === "pointercancel"
 
-    if (current.kind === "node" && moving) {
-      onMove(current.id, { x: moving.x, y: moving.y })
+    if (current.kind === "nodes" && moving && !cancelled) {
+      actions.move(moving.ids, moving.by)
     }
     setMoving(undefined)
 
+    if (current.kind === "area") {
+      if (area && !cancelled && highlighted.length > 0) actions.select(highlighted)
+      setArea(undefined)
+    }
+
     if (current.kind === "link") {
-      const target = document
-        .elementFromPoint?.(event.clientX, event.clientY)
-        ?.closest<HTMLElement>("[data-node-id]")?.dataset.nodeId
-      if (target && target !== current.link.source) {
-        onConnect(current.link.source, current.link.output, target)
+      const { source, output } = current.link
+      const under = document.elementFromPoint?.(event.clientX, event.clientY)
+      const target = under?.closest<HTMLElement>("[data-node-id]")?.dataset.nodeId
+      if (cancelled || target || !under || !canvas.current?.contains(under)) {
+        if (target && target !== source && !cancelled) {
+          actions.connect(source, output, target)
+        }
+        stopLinking()
+        return
       }
-      stopLinking()
+      // Let go in the empty: the link waits for the node to create there.
+      openAddMenu(
+        { x: event.clientX, y: event.clientY },
+        { after: current.link, at: toGraph(local(event)) }
+      )
     }
   }
 
-  const choose = (node: GraphNode, byKeyboard: boolean) => {
-    if (dragged.current) return
-    if (linking && linking.source !== node.id) {
-      onConnect(linking.source, linking.output, node.id)
+  /* ---------------------------------------------------------------------- */
+  /* Nodes and links                                                        */
+  /* ---------------------------------------------------------------------- */
+
+  const toggle = (id: string) => {
+    // The node open is selected already: the others join it.
+    const current = opened ? [opened] : selection
+    const next = current.includes(id)
+      ? current.filter((other) => other !== id)
+      : [...current, id]
+    if (next.length > 0) actions.select(next)
+    else actions.clear()
+  }
+
+  const events = {
+    choose: (id: string, byKeyboard: boolean, extend: boolean) => {
+      if (dragged.current) return
+      if (linking) {
+        if (linking.source !== id) {
+          actions.connect(linking.source, linking.output, id)
+        }
+        stopLinking()
+        if (linking.source !== id) return
+      }
+      if (extend && !readOnly) toggle(id)
+      else actions.open(id, byKeyboard)
+    },
+    focusNode: (id: string) => view.revealNode(id),
+    pickOutput: (id: string, output: string) => {
+      if (dragged.current) return
+      setPointer(undefined)
+      setLinking(
+        linking?.source === id && linking.output === output
+          ? undefined
+          : { source: id, output }
+      )
+    },
+    insert: (source: string, output: string, button: Element) => {
+      if (dragged.current) return
       stopLinking()
+      openAddMenu(button, { after: { source, output } })
+    },
+    focusInsert: ({ x, y }: WorkflowPosition, edge?: string) => {
+      setFocusedLink(edge)
+      view.reveal({ left: x - 16, right: x + 16, top: y - 16, bottom: y + 4 })
+    },
+  }
+  // What the cards and the links are given never changes, for them not to be
+  // drawn again each time the view moves.
+  const latest = useRef(events)
+  latest.current = events
+  const choose = useCallback(
+    (id: string, byKeyboard: boolean, extend: boolean) =>
+      latest.current.choose(id, byKeyboard, extend),
+    []
+  )
+  const focusNode = useCallback((id: string) => latest.current.focusNode(id), [])
+  const pickOutput = useCallback(
+    (id: string, output: string) => latest.current.pickOutput(id, output),
+    []
+  )
+  const insert = useCallback(
+    (source: string, output: string, button: Element) =>
+      latest.current.insert(source, output, button),
+    []
+  )
+  const focusInsert = useCallback(
+    (at: WorkflowPosition, edge?: string) => latest.current.focusInsert(at, edge),
+    []
+  )
+  const blurInsert = useCallback(() => setFocusedLink(undefined), [])
+
+  /* ---------------------------------------------------------------------- */
+  /* Keyboard                                                               */
+  /* ---------------------------------------------------------------------- */
+
+  const run = (command: WorkflowCommand, id?: string, button?: Element) => {
+    const targets = targetsOf(id)
+    const node = targets.length === 1 ? byId.get(targets[0]) : undefined
+    const element = node && elementOf(node.id)
+    switch (command) {
+      case "add":
+        if (button instanceof HTMLElement) button.click()
+        else if (node && element) openAddMenu(element, addAfter(node))
+        else if (canvas.current) {
+          const at = view.center()
+          const box = canvas.current.getBoundingClientRect()
+          openAddMenu(
+            {
+              x: box.left + viewport.x + at.x * viewport.zoom,
+              y: box.top + viewport.y + at.y * viewport.zoom,
+            },
+            { at }
+          )
+        }
+        break
+      case "remove":
+        if (link && !id) actions.removeLink(link.id)
+        else if (targets.length > 0) actions.remove(targets)
+        break
+      case "duplicate":
+        if (targets.length > 0) actions.duplicate(targets)
+        break
+      case "selectAll":
+        if (graph.nodes.length > 0) actions.select(graph.nodes.map((n) => n.id))
+        break
+      case "rewire":
+        if (link) rewire(link)
+        break
+      case "tidy":
+        actions.tidy()
+        break
+      case "snap":
+        toggleSnap()
+        break
+      case "map":
+        toggleMap()
+        break
+      case "search":
+        search()
+        break
+      case "help":
+        setHelping(true)
+        break
+      case "zoomIn":
+        view.zoomBy(1.2)
+        break
+      case "zoomOut":
+        view.zoomBy(1 / 1.2)
+        break
+      case "frame":
+        frame()
+    }
+  }
+
+  const frame = () => {
+    touched.current = true
+    view.frameGraph(MIN_ZOOM, true)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const target = event.target as HTMLElement
+    // A menu or a window opened from here is not the graph.
+    if (!canvas.current?.contains(target)) return
+    // A click made with the keyboard is not the end of the last drag.
+    dragged.current = false
+    // What is typed, and what the application drew in a node, is not for us.
+    if (isTyping(target)) return
+    if (target.closest('[data-slot="workflow-node-footer"]')) return
+    const id = target.closest<HTMLElement>("[data-node-id]")?.dataset.nodeId
+    const node = id ? byId.get(id) : undefined
+
+    if (event.key === "Escape") {
+      if (linking) stopLinking()
+      else if (!opened && (selection.length > 0 || selectedLink)) actions.clear()
+      else return
+      event.stopPropagation()
       return
     }
-    stopLinking()
-    onSelect(node.id, byKeyboard)
+
+    const arrows: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    }
+    const arrow = arrows[event.key]
+    if (arrow && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault()
+      const [dx, dy] = arrow
+      const times = event.shiftKey ? 4 : 1
+      const ids = readOnly ? [] : selection.length > 0 ? selection : id ? [id] : []
+      const lead = node && ids.includes(node.id) ? node : byId.get(ids[0] ?? "")
+      if (!lead) {
+        view.panBy(-dx * PAN_STEP * times, -dy * PAN_STEP * times)
+        return
+      }
+      const step = (snaps ? GRID : 1) * times
+      const wanted = {
+        x: lead.position.x + dx * step,
+        y: lead.position.y + dy * step,
+      }
+      const { x, y } = snaps ? snapToGrid(lead, wanted) : wanted
+      actions.move(
+        ids,
+        // Along the arrow only, a node off the grid included.
+        { x: dx && x - lead.position.x, y: dy && y - lead.position.y },
+        `move:${ids.join()}`
+      )
+      return
+    }
+
+    // Shift with Enter or Space is Shift with a click.
+    const onCard = target.closest("[data-node-card]")
+    if (node && onCard && event.shiftKey && /^( |Enter)$/.test(event.key)) {
+      event.preventDefault()
+      choose(node.id, true, true)
+      return
+    }
+
+    const command = commandOf(event, readOnly)
+    if (!command) return
+    event.preventDefault()
+    run(command, id, target.closest("[data-insert]") ?? undefined)
   }
 
-  const handleNodeKey = (event: KeyboardEvent, node: GraphNode) => {
-    if (readOnly) return
-    const step = event.shiftKey ? STEP * 4 : STEP
-    const moves: Record<string, [number, number]> = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    }
-    const move = moves[event.key]
-    if (move) {
-      event.preventDefault()
-      onMove(
-        node.id,
-        { x: node.position.x + move[0], y: node.position.y + move[1] },
-        `move:${node.id}`
+  useClipboardKeys({
+    isActive: () => {
+      const focused = document.activeElement
+
+      return (
+        !readOnly &&
+        !!focused &&
+        !!canvas.current?.contains(focused) &&
+        !isTyping(focused)
       )
-    } else if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault()
-      onRemove(node.id)
-    }
+    },
+    copy: () => {
+      const targets = targetsOf(focusedNode())
+
+      return targets.length > 0 ? actions.copy(targets) : undefined
+    },
+    cut: () => {
+      const targets = targetsOf(focusedNode())
+      if (targets.length === 0) return undefined
+      const copied = actions.copy(targets)
+      actions.remove(targets)
+
+      return copied
+    },
+    paste: actions.paste,
+  })
+  const focusedNode = () =>
+    document.activeElement?.closest<HTMLElement>("[data-node-id]")?.dataset.nodeId
+
+  /* ---------------------------------------------------------------------- */
+  /* What the toolbar asks                                                  */
+  /* ---------------------------------------------------------------------- */
+
+  const show = (ids: string[]) => {
+    const boxes = nodes
+      .filter((node) => ids.includes(node.id))
+      .map((node) => boxOf(node, heights))
+    if (boxes.length === 0) return
+    view.reveal(boundsOf(boxes))
+    elementOf(ids[0])?.querySelector("button")?.focus({ preventScroll: true })
   }
+  const drawn = useRef({ frame, show, center: view.center })
+  drawn.current = { frame, show, center: view.center }
+  useImperativeHandle(
+    handle,
+    () => ({
+      focus: focusCanvas,
+      // On the next frame: what was just changed is drawn by then.
+      frame: () => requestAnimationFrame(() => drawn.current.frame()),
+      show: (ids) => requestAnimationFrame(() => drawn.current.show(ids)),
+      center: () => drawn.current.center(),
+    }),
+    []
+  )
+
+  const goTo = (id: string) => {
+    const node = byId.get(id)
+    if (!node) return
+    const { left, top, right, bottom } = boxOf(node, heights)
+    view.centerOn(
+      { x: (left + right) / 2, y: (top + bottom) / 2 },
+      true,
+      READABLE_ZOOM
+    )
+    setSearching(false)
+    if (readOnly) actions.clear()
+    else actions.select([id])
+    elementOf(id)?.querySelector("button")?.focus({ preventScroll: true })
+  }
+
+  const isEmpty = graph.nodes.length === 0
+  useEffect(() => {
+    if (isEmpty) setLinking(undefined)
+  }, [isEmpty])
 
   const linkSource = linking && byId.get(linking.source)
-
-  // Dots too close to one another are a grey veil: one in two is left out.
-  let grid = GRID * viewport.zoom
-  while (grid < 16) grid *= 2
-  const thickness = 1 / Math.min(Math.max(viewport.zoom, 0.5), 1)
-  const drawn = (id: string) =>
-    ["ignored", undefined, "taken", "active"].indexOf(states[id])
+  const gridStyle = useGridStyle(viewport)
+  const hasMap = graph.nodes.length >= MAP_FROM
+  const selected = selection.length > 0 && !opened
+  const selectedEdge = graph.edges.find((edge) => edge.id === selectedLink)
 
   return (
     <div
       ref={canvas}
       role="group"
       aria-label={translate("Graph")}
+      tabIndex={0}
       className={cn(
-        "relative h-[max(min(36rem,80dvh),calc(100dvh-var(--workflow-top,20rem)-3rem))] min-h-96 cursor-grab touch-none overflow-clip rounded-xl border bg-muted/40 select-none active:cursor-grabbing",
+        "relative h-[max(min(36rem,80dvh),calc(100dvh-var(--workflow-top,20rem)-3rem))] min-h-96 cursor-grab touch-none overflow-clip rounded-xl border bg-muted/40 outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 active:cursor-grabbing",
+        area && "cursor-crosshair active:cursor-crosshair",
         className
       )}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
+      onContextMenu={handleContextMenu}
       // A link in a footer is not carried away when its node is dragged by it.
       onDragStart={(event) => event.preventDefault()}
       onClick={(event) => {
-        if (dragged.current) return
-        if (
-          (event.target as HTMLElement).closest(
-            "[data-node-id], [data-canvas-controls]"
-          )
-        )
+        const target = event.target as HTMLElement
+        if (dragged.current || !canvas.current?.contains(target)) return
+        const edge =
+          target.closest<HTMLElement>("path[data-edge-id]")?.dataset.edgeId
+        if (edge) {
+          stopLinking()
+          actions.selectLink(edge)
+          return
+        }
+        if (target.closest("[data-node-id], [data-canvas-controls], [data-insert]"))
           return
         stopLinking()
-        onSelect(undefined)
+        actions.clear()
       }}
-      onKeyDown={(event) => {
-        // A click made with the keyboard is not the end of the last drag.
-        dragged.current = false
-        if (event.key === "Escape" && linking) {
-          event.stopPropagation()
-          stopLinking()
-        }
-      }}
+      onKeyDown={handleKeyDown}
     >
       <div
         aria-hidden="true"
@@ -599,10 +1012,7 @@ export function WorkflowCanvas({
           viewport.glide &&
             "transition-[background-position,background-size] duration-300 ease-out motion-reduce:transition-none"
         )}
-        style={{
-          backgroundSize: `${grid}px ${grid}px`,
-          backgroundPosition: `${viewport.x}px ${viewport.y}px`,
-        }}
+        style={gridStyle}
       />
       <div
         ref={layer}
@@ -611,63 +1021,35 @@ export function WorkflowCanvas({
           viewport.glide &&
             "transition-transform duration-300 ease-out motion-reduce:transition-none"
         )}
-        style={{
-          transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
-        }}
+        style={
+          {
+            transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})`,
+            "--workflow-line": 1 / Math.min(Math.max(viewport.zoom, 0.5), 1),
+          } as React.CSSProperties
+        }
       >
         <svg
           aria-hidden="true"
           className="pointer-events-none absolute top-0 left-0 size-px overflow-visible"
         >
-          {/* The path followed is drawn over the branches left aside. */}
-          {graph.edges
-            .filter((edge) => paths[edge.id])
-            .sort((a, b) => drawn(a.id) - drawn(b.id))
-            .map((edge) => {
-              const state = states[edge.id]
-              const end = inputAnchor(byId.get(edge.target)!)
-              const near = edge.source === selected || edge.target === selected
-
-              return (
-                <g
-                  key={edge.id}
-                  data-edge={`${edge.source}:${edge.output}:${edge.target}`}
-                  data-state={state}
-                  className={cn(
-                    "text-muted-foreground/70",
-                    near && "text-ring",
-                    state && LINK_STATES[state]
-                  )}
-                >
-                  <path
-                    d={paths[edge.id]}
-                    className="fill-none stroke-current"
-                    strokeWidth={
-                      (state === "taken" || state === "active" || near
-                        ? 2.5
-                        : 1.75) * thickness
-                    }
-                    strokeDasharray={state === "ignored" ? "5 5" : undefined}
-                  />
-                  <path
-                    d={`M ${end.x - 5} ${end.y - 9} L ${end.x + 5} ${end.y - 9} L ${end.x} ${end.y - 1} Z`}
-                    className="fill-current"
-                  />
-                </g>
-              )
-            })}
+          <WorkflowLinks
+            edges={graph.edges}
+            routes={routes}
+            states={states}
+            near={highlighted}
+            selected={link?.id}
+            rewired={linking && edgeFrom(graph, linking.source, linking.output)?.id}
+            readOnly={readOnly}
+          />
           {linkSource && pointer && (
             <path
               className="fill-none stroke-ring"
               strokeDasharray="6 4"
-              strokeWidth={2 * thickness}
+              style={{ strokeWidth: "calc(var(--workflow-line) * 2px)" }}
               d={roundedPath(
                 routeLink(
                   outputAnchor(linkSource, linking.output, heights[linkSource.id]),
-                  {
-                    x: (pointer.x - viewport.x) / viewport.zoom,
-                    y: (pointer.y - viewport.y) / viewport.zoom,
-                  }
+                  toGraph(pointer)
                 )
               )}
             />
@@ -676,47 +1058,82 @@ export function WorkflowCanvas({
 
         {ordered.map((entry, index) => {
           const node = byId.get(entry.id)
-          if (!node) return null
+          const card = cards.get(entry.id)
+          if (!node || !card) return null
 
           return (
-            <WorkflowNodeCard
-              key={node.id}
-              node={node}
-              number={index + 1}
-              look={looks[node.id]}
-              status={statuses[node.id]}
-              warnings={nodeProblems(node, problems)}
-              outputs={outputsOf(node).map((output) => {
-                const edge = edgeFrom(graph, node.id, output)
-
-                return {
-                  id: output,
-                  linked: !!edge,
-                  state: edge && states[edge.id],
-                  picked: linking?.source === node.id && linking.output === output,
-                }
-              })}
-              selected={node.id === selected}
-              target={!!linking && linking.source !== node.id}
-              readOnly={readOnly}
-              onChoose={(byKeyboard) => choose(node, byKeyboard)}
-              onKeyDown={(event) => handleNodeKey(event, node)}
-              onFocus={() => reveal(node.id)}
-              onOutput={(output) => {
-                if (dragged.current) return
-                setPointer(undefined)
-                setLinking(
-                  linking?.source === node.id && linking.output === output
-                    ? undefined
-                    : { source: node.id, output }
-                )
-              }}
-            />
+            <Fragment key={node.id}>
+              <WorkflowNodeCard
+                node={node}
+                number={index + 1}
+                look={looks[node.id]}
+                status={statuses[node.id]}
+                warnings={card.warnings}
+                outputs={card.outputs}
+                opened={node.id === opened}
+                selected={highlighted.includes(node.id)}
+                target={!!linking && linking.source !== node.id}
+                readOnly={readOnly}
+                onChoose={choose}
+                onFocus={focusNode}
+                onOutput={pickOutput}
+              />
+              {places.get(node.id)?.map(({ at, ...place }) => (
+                <WorkflowInsertButton
+                  key={place.output}
+                  {...place}
+                  x={at.x}
+                  y={at.y}
+                  selected={!!place.edge && place.edge === link?.id}
+                  onInsert={insert}
+                  onFocus={focusInsert}
+                  onBlur={blurInsert}
+                />
+              ))}
+            </Fragment>
           )
         })}
+
+        {!readOnly && selectedEdge && routes[selectedEdge.id] && (
+          <span
+            data-rewire
+            aria-hidden="true"
+            title={translate("Drag it to another node")}
+            className="absolute grid size-8 -translate-1/2 cursor-grab touch-none place-items-center"
+            style={{
+              left: routes[selectedEdge.id].end.x,
+              top: routes[selectedEdge.id].end.y - 5,
+            }}
+          >
+            <span className="size-3.5 rounded-full border-2 border-ring bg-background" />
+          </span>
+        )}
       </div>
 
-      {linking && (
+      {area && (
+        <span
+          aria-hidden="true"
+          data-slot="workflow-area"
+          className="pointer-events-none absolute rounded-sm border border-ring bg-ring/10"
+          style={{
+            left: Math.min(area.from.x, area.to.x),
+            top: Math.min(area.from.y, area.to.y),
+            width: Math.abs(area.to.x - area.from.x),
+            height: Math.abs(area.to.y - area.from.y),
+          }}
+        />
+      )}
+
+      {isEmpty && (
+        <div
+          data-canvas-controls
+          className="absolute inset-0 m-auto flex h-fit w-fit max-w-full cursor-default flex-col items-center gap-3 p-4 text-center"
+        >
+          {empty}
+        </div>
+      )}
+
+      {linking && !menu ? (
         <p
           role="status"
           className={cn(
@@ -726,46 +1143,144 @@ export function WorkflowCanvas({
         >
           <Trans>Choose the node to link to — Escape cancels.</Trans>
         </p>
+      ) : !readOnly && selected ? (
+        <WorkflowSelectionBar
+          actions={selectionActions(selection)}
+          onClear={actions.clear}
+        >
+          {translate("{{count}} selected", { count: selection.length })}
+        </WorkflowSelectionBar>
+      ) : !readOnly && selectedEdge ? (
+        <WorkflowSelectionBar
+          actions={linkActions(selectedEdge)}
+          onClear={actions.clear}
+        >
+          {translate("Link from step {{from}} to step {{to}}", {
+            from: numberOf.get(selectedEdge.source),
+            to: numberOf.get(selectedEdge.target),
+          })}
+        </WorkflowSelectionBar>
+      ) : null}
+
+      {searching && (
+        <WorkflowSearch
+          ordered={ordered}
+          onPick={goTo}
+          onClose={() => {
+            setSearching(false)
+            focusCanvas()
+          }}
+        />
       )}
 
       <div
         data-canvas-controls
-        className={cn(
-          SOLID_POPOVER,
-          "absolute bottom-2 left-2 flex cursor-default items-center gap-0.5 rounded-lg border p-1 shadow-sm"
-        )}
+        className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] cursor-default flex-col items-start gap-2"
       >
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={translate("Zoom out")}
-          onClick={() => zoomBy(1 / 1.2)}
+        {hasMap && showsMap && (
+          <WorkflowMiniMap
+            nodes={nodes}
+            heights={heights}
+            selected={highlighted}
+            viewport={viewport}
+            size={view.size}
+            onGo={view.centerOn}
+          />
+        )}
+        <div
+          className={cn(
+            SOLID_POPOVER,
+            "flex max-w-full items-center gap-0.5 rounded-lg border p-1 shadow-sm"
+          )}
         >
-          <Minus />
-        </Button>
-        <span className="w-11 text-center text-xs tabular-nums">
-          {Math.round(viewport.zoom * 100)} %
-        </span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={translate("Zoom in")}
-          onClick={() => zoomBy(1.2)}
-        >
-          <Plus />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={translate("Center the graph")}
-          onClick={() => {
-            touched.current = true
-            frameGraph(MIN_ZOOM, true)
-          }}
-        >
-          <Maximize />
-        </Button>
+          <CanvasButton label={translate("Zoom out")} onClick={() => run("zoomOut")}>
+            <Minus />
+          </CanvasButton>
+          <span className="w-11 text-center text-xs tabular-nums">
+            {Math.round(viewport.zoom * 100)} %
+          </span>
+          <CanvasButton label={translate("Zoom in")} onClick={() => run("zoomIn")}>
+            <Plus />
+          </CanvasButton>
+          <CanvasButton label={translate("Center the graph")} onClick={frame}>
+            <Maximize />
+          </CanvasButton>
+          <CanvasButton
+            label={translate("Search a node")}
+            keys="/"
+            pressed={searching}
+            onClick={() => (searching ? setSearching(false) : search())}
+          >
+            <Search />
+          </CanvasButton>
+          {hasMap && (
+            <CanvasButton
+              label={translate("Mini-map")}
+              keys="M"
+              pressed={showsMap}
+              onClick={toggleMap}
+            >
+              <MapIcon />
+            </CanvasButton>
+          )}
+          {!readOnly && (
+            <>
+              <CanvasButton
+                label={translate("Align on the grid")}
+                keys="G"
+                pressed={snaps}
+                onClick={toggleSnap}
+              >
+                <Magnet />
+              </CanvasButton>
+              <CanvasButton
+                label={translate("Keyboard shortcuts")}
+                keys="?"
+                onClick={() => setHelping(true)}
+              >
+                <CircleQuestionMark />
+              </CanvasButton>
+            </>
+          )}
+        </div>
       </div>
+
+      <WorkflowMenu
+        menu={menu}
+        onClose={() => {
+          setMenu(undefined)
+          stopLinking()
+        }}
+      />
+      {!readOnly && <WorkflowShortcuts open={helping} onOpenChange={setHelping} />}
     </div>
+  )
+}
+
+/** A button of the bar at the bottom of the graph. */
+function CanvasButton({
+  label,
+  keys,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string
+  keys?: string
+  pressed?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Button
+      variant={pressed ? "secondary" : "ghost"}
+      size="icon-sm"
+      aria-label={label}
+      aria-pressed={pressed}
+      title={keys ? `${label} (${keys})` : label}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
   )
 }

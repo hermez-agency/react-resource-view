@@ -197,7 +197,7 @@ describe("the detail of a node", () => {
       fireEvent.pointerUp(draft, { clientX: 60 })
       fireEvent.click(draft, { detail: 1 })
       expect(panel()).toBeNull()
-      expect(card("a").style.left).toBe(action === "update" ? "60px" : "0px")
+      expect(card("a").style.left).toBe(action === "update" ? "72px" : "0px")
     }
   )
 

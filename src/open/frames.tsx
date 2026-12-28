@@ -5,6 +5,7 @@ import { ScrollArea } from "@/ui/scroll-area"
 import { useMediaQuery } from "@/internal/browser/useMediaQuery"
 import { ExpandToPageLink } from "@/components/ExpandToPageLink"
 import { forgetChildViewOpener } from "@/components/childViewOpener"
+import { leaveSafely } from "@/navigation/leaveGuard"
 import { cn } from "@/ui/cn"
 import type { OpenFrameProps } from "@/open/open"
 
@@ -48,7 +49,7 @@ function useFrameTransition(close: () => void) {
   return {
     open,
     onOpenChange: (next: boolean) => {
-      if (!next) setOpen(false)
+      if (!next) leaveSafely(() => setOpen(false), true)
     },
     onOpenChangeComplete: (next: boolean) => {
       if (!next) close()
